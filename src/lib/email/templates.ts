@@ -44,6 +44,13 @@ export function renderEmail(
     // Deliberately fixed: nothing typed into the public form is echoed back.
     subject = "We received your message";
     lines = ["Thank you for contacting us. We have received your message and will reply soon.", "If you did not send a message, you can ignore this e-mail."];
+  } else if (template === "custom_received") {
+    subject = "We received your custom stitching request";
+    lines = ["Thank you. We have received your custom stitching request and will contact you on WhatsApp."];
+  } else if (template === "studio_new_custom") {
+    const admin = context.siteUrl ? `${context.siteUrl.replace(/\/$/, "")}/admin/enquiries/custom-stitching` : "the admin area";
+    subject = "New custom stitching enquiry";
+    lines = [`A new custom stitching enquiry is waiting. Open ${admin} to read it.`];
   } else if (!number) {
     return null;
   } else if (template === "order_received") {
@@ -54,6 +61,15 @@ export function renderEmail(
     if (!Number.isFinite(amount) || amount <= 0) return null;
     subject = `Payment received for order ${number}`;
     lines = [`We have received your payment of ₹${amount.toLocaleString("en-IN")} for order ${number}.`];
+  } else if (template === "refund_update") {
+    const state = payload.refund_status;
+    if (state !== "initiated" && state !== "completed") return null;
+    subject = `Refund update for order ${number}`;
+    lines = [
+      state === "initiated"
+        ? `A refund for your payment on order ${number} has been started.`
+        : `The refund for your payment on order ${number} has been recorded as completed. Your bank may take a few days to show it.`,
+    ];
   } else if (template === "order_status") {
     const line = STATUS_LINES[text(payload.status, 30)];
     if (!line) return null;

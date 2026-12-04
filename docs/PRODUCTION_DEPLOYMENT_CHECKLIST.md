@@ -6,7 +6,7 @@
 
 - [ ] Genuine business name, e-mail, phone, WhatsApp number and address.
 - [ ] Real product photographs, descriptions, prices and stock.
-- [ ] Written privacy, terms, shipping, cancellation and refund policies (the site has no policy pages; payment providers require them).
+- [ ] Approve the privacy, terms, shipping and returns drafts: fill every "Owner to confirm" item, get legal review, then set `POLICIES_ARE_DRAFT` to `false` in `src/lib/legal.ts`.
 - [ ] GST / invoicing approach.
 - [ ] Repository visibility: it is currently public on GitHub; make it private unless that is intended.
 - [ ] Live payments: the code **rejects live Razorpay keys**. Enabling them is a separate reviewed code change after Razorpay account activation.
@@ -16,8 +16,8 @@
 - [ ] Backup of the production database **and** both storage buckets.
 - [ ] A restore of that backup rehearsed into a non-production project (`docs/DEPLOYMENT.md` §6).
 - [ ] Run `supabase/audit/privileges_readonly.sql`; save output.
-- [ ] Apply missing migrations in order (`docs/DATABASE_MIGRATION_GUIDE.md`; the existing project needs 06–13).
-- [ ] Verification query returns `19 | 33 | 35 | 6 | 0`.
+- [ ] Apply missing migrations in order (`docs/DATABASE_MIGRATION_GUIDE.md`; the existing project needs 06–14).
+- [ ] Verification query returns `19 | 35 | 35 | 6 | 0`.
 - [ ] Remove "[TEST]" enquiries and test accounts (owner decides which).
 - [ ] Admin list contains only intended people.
 

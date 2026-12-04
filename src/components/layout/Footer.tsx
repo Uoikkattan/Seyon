@@ -6,6 +6,7 @@ import {
   observedCategories,
   siteConfig,
 } from "@/lib/site-config";
+import { policyLinks } from "@/lib/legal";
 import { logoUrl } from "@/lib/site-settings-schema";
 import { getSiteSettings } from "@/lib/settings-source";
 
@@ -182,8 +183,20 @@ export async function Footer() {
           </div>
         </div>
 
+        <nav aria-label="Policies" className="mt-14">
+          <ul className="flex flex-wrap gap-x-6 text-xs text-ivory/75">
+            {policyLinks.map((link) => (
+              <li key={link.href}>
+                <Link href={link.href} className="inline-block py-2 transition-colors hover:text-beige">
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
         {/* Bottom Hairline Bar */}
-        <div className="mt-14 flex flex-col items-start justify-between gap-4 border-t border-ivory/10 pt-8 text-xs text-ivory/60 sm:flex-row sm:items-center">
+        <div className="mt-4 flex flex-col items-start justify-between gap-4 border-t border-ivory/10 pt-8 text-xs text-ivory/60 sm:flex-row sm:items-center">
           <p>
             &copy; 2026 {settings.storeName}. All rights reserved.
           </p>

@@ -1,7 +1,7 @@
 // REAL PostgreSQL multi-connection concurrency verification for the payment functions.
 //
 // Starts a throwaway local PostgreSQL (real Postgres binaries via `embedded-postgres`) on
-// 127.0.0.1:54329 in a temp directory, applies migrations 01–13 from supabase/migrations
+// 127.0.0.1:54329 in a temp directory, applies migrations 01–14 from supabase/migrations
 // (Supabase's own auth/storage pieces are stubbed), then runs many REAL concurrent
 // connections against the payment/order/stock functions and checks invariants.
 //
@@ -131,7 +131,7 @@ try {
     revoke all on schema public from public; grant usage on schema auth,storage to anon,authenticated;`);
   for (const f of fs.readdirSync(MIG).sort()) await sysq(fs.readFileSync(path.join(MIG, f), "utf8"));
   await sysq(fs.readFileSync("supabase/seed.sql", "utf8"));
-  check("migrations 01–13 apply in order on real PostgreSQL", true);
+  check("migrations 01–14 apply in order on real PostgreSQL", true);
   await sysq("select 1 from (select 1) x"); // keep connection helpers warm
   for (const id of [A, B, ADMIN]) await sysq("insert into auth.users(id) values($1)", [id]);
   await sysq("update public.profiles set role='admin' where id=$1", [ADMIN]);

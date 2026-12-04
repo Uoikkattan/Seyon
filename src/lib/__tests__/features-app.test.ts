@@ -167,6 +167,18 @@ test("e-mail templates are truthful, escaped and echo nothing from the contact f
   assert.equal(renderEmail("unknown", { order_number: "SEY-1" }, context), null);
 });
 
+test("refund and custom-stitching e-mails say only what happened", () => {
+  const started = renderEmail("refund_update", { order_number: "SEY-1", order_id: UUID, refund_status: "initiated" }, context)!;
+  assert.match(started.text, /has been started/);
+  assert.doesNotMatch(started.text, /completed/);
+  assert.match(renderEmail("refund_update", { order_number: "SEY-1", refund_status: "completed" }, context)!.text, /recorded as completed/);
+  assert.equal(renderEmail("refund_update", { order_number: "SEY-1", refund_status: "required" }, context), null);
+  const customer = renderEmail("custom_received", { full_name: "BUY NOW" }, context)!;
+  assert.doesNotMatch(customer.text + customer.html, /BUY NOW/);
+  const studio = renderEmail("studio_new_custom", {}, context)!;
+  assert.match(studio.text, new RegExp("https://shop.example/admin/enquiries/custom-stitching"));
+});
+
 test("e-mail provider reports failures without leaking the key", async () => {
   const seen: RequestInit[] = [];
   const reply = (status: number) =>

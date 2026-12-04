@@ -42,6 +42,9 @@ yarn-error.log*
 *service-account*.json
 *credentials*.json
 
+# local MCP connection settings (names a specific project)
+.mcp.json
+
 # vercel
 .vercel
 

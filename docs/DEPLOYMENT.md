@@ -37,7 +37,7 @@ Configure these in **Vercel → Project Settings → Environment Variables** (ne
 
 ## 3. Supabase Setup
 
-1. **Apply migrations 01–13 in exact numeric order** (details: `docs/DATABASE_MIGRATION_GUIDE.md`) in the Supabase SQL Editor (or via `supabase db push` against staging):
+1. **Apply migrations 01–14 in exact numeric order** (details: `docs/DATABASE_MIGRATION_GUIDE.md`) in the Supabase SQL Editor (or via `supabase db push` against staging):
    - `20260101000001_schema.sql`
    - `20260101000002_rls.sql`
    - `20260101000003_storage.sql`
@@ -51,6 +51,7 @@ Configure these in **Vercel → Project Settings → Environment Variables** (ne
    - `20260101000011_enquiry_throttle.sql` (public enquiry flood limit)
    - `20260101000012_storefront_features.sql`
    - `20260101000013_notifications_and_jobs.sql`
+   - `20260101000014_notification_coverage.sql`
 2. **Seed categories** (optional for staging): run `supabase/seed.sql`.
 3. **Authentication URLs** (Supabase Dashboard → Authentication → URL Configuration):
    - **Site URL**: `https://<your-domain>`

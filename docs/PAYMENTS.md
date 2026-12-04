@@ -15,7 +15,7 @@ Test mode only. `rzp_live_…` keys are rejected by the app. Nothing here is dep
 ## Migrations (apply in order, on a non-production project first)
 
 `…06_create_order_rpc` → `…07_razorpay_payments` → `…08_payment_lifecycle` → `…09_order_transition_guard`.
-Migrations 01–05 must already be applied. None of 06–13 have been applied to any remote database by this repository. Later files: `docs/DATABASE_MIGRATION_GUIDE.md`.
+Migrations 01–05 must already be applied. None of 06–14 have been applied to any remote database by this repository. Later files: `docs/DATABASE_MIGRATION_GUIDE.md`.
 
 ## Payment flow in one paragraph
 
@@ -59,7 +59,7 @@ Razorpay Dashboard (Test Mode) → Webhooks → URL `https://<public-host>/api/r
 
 ## Staging database
 
-Create a separate, disposable Supabase project (never production) and run migrations 01–13 + `seed.sql` in its SQL editor. A real local PostgreSQL concurrency check (no Supabase) can be run with:
+Create a separate, disposable Supabase project (never production) and run migrations 01–14 + `seed.sql` in its SQL editor. A real local PostgreSQL concurrency check (no Supabase) can be run with:
 
 ```powershell
 npm i --prefix $env:TEMP\realpg embedded-postgres pg

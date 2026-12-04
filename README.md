@@ -1,36 +1,61 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SEYON Threadline Designs
 
-## Getting Started
+Online storefront and admin panel for a women's custom stitching and fashion design business.
+Next.js (App Router), TypeScript, Supabase and Razorpay (**Test Mode only**).
 
-First, run the development server:
+**Status:** not production ready. See `SEYON_FINAL_PRODUCTION_READINESS_REPORT.md`.
+
+## Requirements
+
+Node.js 20 or newer, npm, a Supabase project for staging, and (for payments and e-mail) Razorpay Test Mode and Resend accounts.
+
+## Local development
+
+```bash
+npm install
+```
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`npm run dev` reads `.env.development.local` before `.env.local`; keep **staging** values in the first so development never touches the live project. `npm run build` and `npm start` do **not** read `.env.development.local`. Start from `.env.example` or `.env.staging.example`, and never commit a filled-in copy.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Checks
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm test
+```
 
-## Learn More
+```bash
+npm run lint
+```
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npx tsc --noEmit
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm run build
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+node scripts/verify-migrations.mjs
+```
 
-## Deploy on Vercel
+## Guides
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Task | Document |
+|---|---|
+| Environment variables, e-mail, scheduled jobs | `docs/ENVIRONMENT_SETUP.md` |
+| Staging setup and acceptance tests | `docs/STAGING_CHECKLIST.md` |
+| Migrations, seed data, rollback | `docs/DATABASE_MIGRATION_GUIDE.md` |
+| First administrator and daily admin work | `docs/ENVIRONMENT_SETUP.md` §4, `docs/ADMIN_USER_GUIDE.md` |
+| Payments and testing them | `docs/PAYMENTS.md` |
+| Deployment, backup and recovery | `docs/DEPLOYMENT.md`, `docs/PRODUCTION_DEPLOYMENT_CHECKLIST.md` |
+| Security design | `docs/SECURITY.md` |
+| Test results | `docs/TESTING_REPORT.md` |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Before launch
+
+The pages `/privacy`, `/terms`, `/shipping` and `/returns` are **drafts**. Replace every highlighted "Owner to confirm" item, have the wording reviewed, then set `POLICIES_ARE_DRAFT` to `false` in `src/lib/legal.ts`. Add real products, photographs and contact details (Admin → Settings).

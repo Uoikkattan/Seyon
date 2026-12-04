@@ -29,9 +29,11 @@ Branch `seyon-website`, on top of `54a4977`. Nothing was deployed or pushed; the
 | 4 | A visitor-facing form message mentioned environment variables | Removed |
 | 5 | Public enquiry policy would have let a direct insert point at a stored file | Policy requires an empty path |
 
+Added after commit `4284bbe`: migration `20260101000014_notification_coverage` (refund and custom-stitching e-mails) with rollback, templates and tests.
+
 ## 3. Completion measure
 
-38 items: 32 implementation and local-verification items, 6 external verifications. Full = 1, partial = 0.5, unverified = 0.
+41 items: 33 implementation and local-verification items, 8 external ones. Full = 1, partial = 0.5, unverified = 0.
 
 | Group | Items | Score |
 |---|---|---|
@@ -39,11 +41,15 @@ Branch `seyon-website`, on top of `54a4977`. Nothing was deployed or pushed; the
 | Admin | dashboard; products; categories; orders; customers; settings; enquiry lists; reference photos | 8 / 8 |
 | Commerce and jobs | checkout; payment code; webhook and refunds; e-mail code; expiry job | 5 / 5 |
 | Database and quality | migrations and rollbacks; migration verification; security audit; tests; concurrency; lint, types, build; responsive; documents | 8 / 8 |
-| Partial | browser testing (mock only); SEO and performance (no Lighthouse) | 1 / 2 |
-| External | real auth; real database 06–13; real payment; real e-mail; backup restore; hosting and scheduler | 0 / 6 |
-| **Total** | | **31 / 38 = 82 %** |
+| Partial | browser testing (mock and empty staging only); SEO and performance (no Lighthouse); policy pages (drafts) | 1.5 / 3 |
+| External | staging settings verified; staging migrations; staging seed; real auth; real payment; real e-mail; backup restore; hosting and scheduler | 1 / 8 |
+| **Total** | | **32.5 / 41 = 79 %** |
+
+The earlier figure was 31 / 38 = 82 %; it fell because three items were added to the scope.
 
 This counts items, not effort or risk. The missing items are the ones that decide whether the shop can take orders.
+
+Also added after that commit: draft pages `/privacy`, `/terms`, `/shipping`, `/returns` with footer links and guard tests; the contact page no longer shows a configuration variable name; a project README; `.mcp.json` added to `.gitignore`.
 
 ## 4. New pages and endpoints
 
@@ -78,7 +84,7 @@ Results: `docs/TESTING_REPORT.md`.
 - Auth e-mails depend on Supabase SMTP, unverified.
 - Refunds are recorded manually; live payment keys are rejected by design.
 - Customer management is read-only.
-- No privacy, terms, shipping or refund policy pages; the text must come from the business.
+- Privacy, terms, shipping and returns pages are drafts with items the owner must confirm; they have had no legal review.
 - No genuine product photography or complete contact details yet.
 - Signed-in users can read the account id on approved reviews.
 - Content-Security-Policy does not restrict scripts; rate limits are per server instance; the 5 MB body limit applies to all server actions.

@@ -1,4 +1,4 @@
-# SEYON — Staging deployment checklist (migrations 01–13)
+# SEYON — Staging deployment checklist (migrations 01–14)
 
 Goal: prove the real customer, admin, checkout and payment workflows on a **separate, disposable Supabase project** with **Razorpay Test Mode**. Nothing in this checklist touches the existing "Seyon Threadline" project. Deployment readiness must not be claimed until section 6 has passed.
 
@@ -51,17 +51,18 @@ Measured with `node scripts/verify-migrations.mjs` (in-memory PostgreSQL with Su
 | 11 | `…11_enquiry_throttle` | 01, 02 | flood limit on both enquiry tables (5 per contact per hour, 200 per 10 minutes) | Yes | Drop the two throttle triggers and `_throttle_enquiries()`; no data changes. |
 | 12 | `…12_storefront_features` | 01–08 | discount column, image order, review moderation, private `custom-references` bucket, settings visibility, status history, 4 admin functions | Yes | `supabase/rollback/…12…rollback.sql` (keeps data). |
 | 13 | `…13_notifications_and_jobs` | 01–08 | `email_outbox`, `job_runs`, queue triggers, job functions | Yes | `supabase/rollback/…13…rollback.sql` (keeps data). |
+| 14 | `…14_notification_coverage` | 13 | refund and custom-stitching e-mail queueing | Yes | `supabase/rollback/…14…rollback.sql` (keeps data). |
 
 Notes
-- If 04 is ever re-run, re-run 10, 12 and 13 afterwards.
+- If 04 is ever re-run, re-run 10 and 12 afterwards.
 - Numeric order is the supported order. On an **empty** staging project the brief gap between 04 and 05 exposes nothing.
-- Skipping 03, 04, 08, 09, 10, 11, 12 or 13 raises no SQL error in later files, so the SQL Editor will not warn you; the app would still be broken or unprotected. Do not skip any file, and run the verification query below.
-- **For the existing project later (needs your approval, not part of staging):** it already has 01–05, so only 06–13 would be applied, after a backup. That upgrade was simulated with existing rows and preserved them. There is no tested database restore yet.
+- Skipping 03, 04, 08, 09, 10, 11, 12, 13 or 14 raises no SQL error in later files, so the SQL Editor will not warn you; the app would still be broken or unprotected. Do not skip any file, and run the verification query below.
+- **For the existing project later (needs your approval, not part of staging):** it already has 01–05, so only 06–14 would be applied, after a backup. That upgrade was simulated with existing rows and preserved them. There is no tested database restore yet.
 
 ### Verify after migrating
 
 - [ ] Run `supabase/audit/privileges_readonly.sql` and keep the output.
-- [ ] Run this; expected result `19 | 33 | 35 | 6 | 0`:
+- [ ] Run this; expected result `19 | 35 | 35 | 6 | 0`:
 
 ```sql
 select
@@ -139,6 +140,7 @@ select
 - [ ] J1 A JPEG, PNG or WebP photo under 4 MB reaches the admin screen; a larger or disguised file is refused; its storage address is not publicly readable.
 - [ ] J2 Both job endpoints refuse a missing or wrong secret.
 - [ ] J3 Order, payment, status and contact e-mails arrive once each, also after re-sending the webhook.
+- [ ] J3b Recording a refund e-mails the customer; a custom-stitching enquiry notifies the studio address, and a signed-in sender once a day.
 - [ ] J4 With the provider key removed, nothing is marked sent.
 - [ ] J5 The scheduler is created and `job_runs` shows real runs; an old unpaid order expires, a paid one does not.
 

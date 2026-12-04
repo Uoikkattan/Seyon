@@ -5,30 +5,30 @@
 | # | Question | Status | Why |
 |---|---|---|---|
 | 1 | Implementation complete | **PASS** | Every feature that could be built safely without external services or business content is built; limitations are listed in the implementation report §9 |
-| 2 | Local testing complete | **PASS** | 397 tests, database, concurrency, lint, types, build and mock browser checks pass. Lighthouse and accessibility audits are not part of this and remain NOT TESTED |
-| 3 | Staging ready | **BLOCKED** | Code and instructions are ready; no staging project or service credentials exist |
-| 4 | Real integrations verified | **BLOCKED** | Authentication, database 06–13, payment, e-mail and storage have not been exercised for real |
+| 2 | Local testing complete | **PASS** | 405 tests, database, concurrency, lint, types, build and mock browser checks pass. Lighthouse and accessibility audits are not part of this and remain NOT TESTED |
+| 3 | Staging ready | **BLOCKED** | The staging project exists and its settings are verified, but its database is empty: migrations and seed are not applied. Razorpay, e-mail and cron values are missing |
+| 4 | Real integrations verified | **BLOCKED** | Authentication, database 06–14, payment, e-mail and storage have not been exercised for real |
 | 5 | Production ready | **FAIL** | The existing project has only migrations 01–05, so customers cannot order or pay; restore and hosting are unproven |
-| 6 | Ready for next GitHub push | **PASS** | Local commit, secret scan clean. Note: the GitHub repository is public |
+| 6 | Ready for next GitHub push | **PASS** | History and working-tree secret scans clean; commits after `54a4977` have not been pushed. `.mcp.json` is git-ignored. The GitHub repository is public |
 
 ## Real Supabase project (anonymous read-only probe during this pass)
 
 | Check | Status |
 |---|---|
 | Migrations 01–05 present | PASS |
-| Migrations 06–13 present | FAIL (not applied, by instruction) |
+| Migrations 06–14 present | FAIL (not applied, by instruction) |
 | Anonymous access to private tables denied | PASS |
 | Catalogue | 4 categories, 0 published products: the shop shows sample designs |
 | Signed-in and admin behaviour | BLOCKED |
 
 ## Blocking launch
 
-1. Migrations 06–13 not applied.
+1. Migrations 06–14 not applied.
 2. Service-role key, Razorpay, e-mail, cron and site URL settings absent for a real environment.
 3. Live payments are rejected by design; enabling them needs a reviewed code change after staging passes.
 4. No signed-in, admin or payment workflow verified on real infrastructure.
 5. No rehearsed backup and restore.
-6. Real photographs, products, contact details and legal policy pages missing.
+6. Real photographs, products and contact details missing; policy pages are unapproved drafts.
 
 ## Should be fixed or decided before launch
 

@@ -11,15 +11,19 @@ Environments:
 
 | Check | Result |
 |---|---|
-| `npm test` | PASS — 397 passed, 0 failed, 0 skipped (367 before this pass) |
+| `npm test` | PASS — 405 passed, 0 failed, 0 skipped (367 before the feature pass; 5 policy-page tests added last) |
 | `npm run lint` | PASS |
 | `npx tsc --noEmit` | PASS |
-| `npm run build` | PASS — 45 pages generated |
+| `npm run build` | PASS — 49 pages generated, with the staging public settings |
 | `npm audit` (production and full) | PASS — 0 vulnerabilities |
-| `node scripts/verify-migrations.mjs` | PASS — 0 problems: 01–13 apply in order; 19 tables, 33 functions, 35 public and 6 storage policies; upgrade from 01–05 with rows preserves them; rollbacks of 10, 12, 13 and re-apply |
+| `node scripts/verify-migrations.mjs` | PASS — 0 problems: 01–14 apply in order; 19 tables, 35 functions, 35 public and 6 storage policies; upgrade from 01–05 with rows preserves them; rollbacks of 10, 12, 13, 14 and re-apply |
 | `node scripts/realpg-concurrency.mjs` | PASS — 55 passed, 0 failed (includes concurrent e-mail claiming, 8 overlapping expiry runs, concurrent reviews) |
 
 Two earlier assertions were updated because behaviour changed on purpose: the order-status form can now return to the order page (the test limits it to two fixed destinations), and anonymous access to reviews is now column-level (the test lists the allowed columns). No test was removed or skipped; no lint or type rule was disabled.
+
+These tests use local or fake services; none is a real integration test.
+
+Migration 14 and its two e-mail types were added after the browser sessions below; they are covered by database and template tests only.
 
 ## 2. Browser testing (Mock)
 
@@ -53,6 +57,10 @@ Console errors seen: development hot-reload websocket messages, the deliberate 4
 
 PASS: no broken links; protected routes redirect; unsafe `next=` values rejected; no server error lines. Unknown page returns 404. An unknown **product** address shows the not-found page with status 200. Sitemap is empty because no site URL is configured.
 
+### Repeated against staging public settings (staging database still empty)
+
+PASS: production build; crawl of 19 internal URLs with no broken links; anonymous access to account, checkout and admin redirects to sign-in; unsafe `next=` values rejected; unconfigured webhook returns 503; no server error lines. The four policy pages show the draft notice, are `noindex` and are absent from the sitemap; footer links work at 375 px without horizontal overflow; no console errors. The catalogue reads fail on the empty database and the labelled sample designs are shown. No secret key or production reference is in the build output. Nothing was registered, submitted or written.
+
 ## 5. Security
 
 | Check | Result |
@@ -68,7 +76,7 @@ PASS: no broken links; protected routes redirect; unsafe `next=` values rejected
 | Area | Status |
 |---|---|
 | Real registration, e-mail confirmation, sign-in, password reset | BLOCKED |
-| Migrations 06–13 and signed-in policies on real Supabase | BLOCKED |
+| Migrations 01–14 and seed on staging; signed-in policies on real Supabase | BLOCKED (Supabase MCP not loaded and still read-only) |
 | Real Razorpay test payment and webhook | BLOCKED |
 | Real e-mail delivery (provider never called) | BLOCKED |
 | Real storage uploads and signed links | BLOCKED |

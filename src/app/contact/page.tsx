@@ -89,11 +89,7 @@ export default async function ContactPage() {
                   </>
                 ) : (
                   <p className="text-xs leading-relaxed text-charcoal-muted">
-                    WhatsApp link activates automatically once{" "}
-                    <code className="bg-ivory-soft px-1 py-0.5 text-charcoal">
-                      NEXT_PUBLIC_WHATSAPP_NUMBER
-                    </code>{" "}
-                    is configured in environment variables.
+                    WhatsApp is not available yet. Please use the form.
                   </p>
                 )}
               </div>

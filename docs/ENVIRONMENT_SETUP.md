@@ -71,11 +71,15 @@ Webhook URL `https://<site>/api/razorpay/webhook`; events `payment.authorized`, 
 
 ## 6. Transactional e-mail
 
-Database triggers (migration 13) queue four messages: order received, payment confirmed, order status change (in production, ready, shipped, delivered, cancelled), and a contact acknowledgement (only when the contact field is an e-mail address, at most one per address per day). Nothing is sent until a scheduler calls the dispatch endpoint **and** `EMAIL_PROVIDER_API_KEY` and `EMAIL_FROM` are set.
+Database triggers (migrations 13 and 14) queue: order received; payment confirmed; order status change (in production, ready, shipped, delivered, cancelled); refund started or completed, when an admin records it; a contact acknowledgement (only when the contact field is an e-mail address, at most one per address per day); a custom-stitching acknowledgement to a signed-in customer (one per day); and a custom-stitching notice to the contact e-mail saved in Admin → Settings (at most one per hour). Anonymous custom-stitching senders give only a WhatsApp number, so they get no e-mail. Nothing is sent until a scheduler calls the dispatch endpoint **and** `EMAIL_PROVIDER_API_KEY` and `EMAIL_FROM` are set.
 
 - Failed sends are retried up to 5 times with growing delays, then marked `failed`.
 - Messages unsent for 72 hours are marked `skipped`.
 - Check the queue: `select status, count(*) from public.email_outbox group by 1;`
+
+## Supabase MCP (optional)
+
+If you connect the Supabase MCP server, point `project_ref` at the **staging** project, keep `read_only=true` and enable only the feature groups you need (for example `docs,database,debugging`). `read_only` should not be assumed to restrict every tool group. `.mcp.json` is git-ignored.
 
 ## 7. Scheduled jobs — NOT ACTIVE until you set them up
 

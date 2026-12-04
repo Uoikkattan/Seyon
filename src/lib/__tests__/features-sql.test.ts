@@ -269,3 +269,37 @@ test("[expiry] only old unpaid orders expire, runs are logged, repeat runs do no
   assert.equal(bad.ok, false);
   assert.deepEqual((await su("select ok from public.job_runs order by id")).map((r) => r.ok), [true, true, false]);
 });
+
+test("[notify] refund steps are queued once each, without the refund reference", async () => {
+  const order = await placeOrder(A);
+  await capture(order, "pay_RefundNotify001");
+  await ok("authenticated", ADM, "select public.admin_cancel_order($1)", [order]);
+  const pay = String((await su("select id from public.payments where order_id=$1", [order]))[0].id);
+  assert.equal((await outbox(`refund_update:${pay}:%`)).length, 0);
+  await ok("authenticated", ADM, "select public.admin_set_refund_status($1,'initiated','rfnd_NOTIFY1')", [pay]);
+  await ok("authenticated", ADM, "select public.admin_set_refund_status($1,'completed','rfnd_NOTIFY1')", [pay]);
+  const rows = await outbox(`refund_update:${pay}:%`);
+  assert.deepEqual(rows.map((r) => (r.payload as { refund_status: string }).refund_status), ["initiated", "completed"]);
+  assert.ok(rows.every((r) => r.recipient_user_id === A));
+  assert.doesNotMatch(JSON.stringify(rows), /rfnd_NOTIFY1/);
+});
+
+test("[notify] custom enquiries acknowledge signed-in customers and alert the studio without form content", async () => {
+  const send = (uid: string) =>
+    ok(uid ? "authenticated" : "anon", uid, `insert into public.custom_stitching_enquiries(full_name,whatsapp_number,clothing_category,design_description,user_id)
+      values('SECRET-NAME','919876543210','Blouse','a long enough description',${uid ? `'${uid}'` : "null"})`);
+  await send("");
+  assert.equal((await outbox("custom_received:%")).length, 0);
+  assert.equal((await outbox("studio_new_custom:%")).length, 0, "no studio address saved yet");
+  await ok("authenticated", ADM, `insert into public.site_settings(key,value) values('store','{"contactEmail":"studio@example.test"}')
+    on conflict (key) do update set value = excluded.value`);
+  await send(B);
+  await send(B);
+  const customer = await outbox("custom_received:%");
+  assert.equal(customer.length, 1);
+  assert.equal(customer[0].recipient_user_id, B);
+  const studio = await outbox("studio_new_custom:%");
+  assert.ok(studio.length >= 1 && studio.length <= 2, "at most one per clock hour");
+  assert.equal(studio[0].recipient_email, "studio@example.test");
+  assert.doesNotMatch(JSON.stringify([...customer, ...studio]), /SECRET-NAME|919876543210/);
+});

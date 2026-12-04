@@ -2,7 +2,7 @@
 
 Files live in `supabase/migrations/`. They are run by hand in the Supabase SQL Editor, one file at a time, in numeric order. **This repository never applies them to a remote database.**
 
-**State on 4 December 2026:** the existing Supabase project has 01–05 only (read-only probe). 06–13 have been run only on local test databases. Apply to a staging project first. Applying to the existing project needs the owner's explicit approval and a backup.
+**State on 4 December 2026:** the existing Supabase project has 01–05 only (read-only probe). 06–14 have been run only on local test databases. Apply to a staging project first. Applying to the existing project needs the owner's explicit approval and a backup.
 
 ## 1. Order
 
@@ -21,8 +21,9 @@ Files live in `supabase/migrations/`. They are run by hand in the Supabase SQL E
 | 11 `enquiry_throttle` | enquiry flood limit | yes | drop its triggers and function |
 | 12 `storefront_features` | discount column, image ordering, review moderation, private reference bucket, public/private settings, status history, admin list/search/statistics functions | yes | `supabase/rollback/…000012…` |
 | 13 `notifications_and_jobs` | `email_outbox`, `job_runs`, queue triggers, job functions | yes | `supabase/rollback/…000013…` |
+| 14 `notification_coverage` | refund and custom-stitching e-mail queueing | yes | `supabase/rollback/…000014…` |
 
-> **Warning:** 04 grants broad privileges, including read access to every review column for anonymous visitors. If you ever re-run 04, immediately re-run 10, 12 and 13.
+> **Warning:** 04 grants broad privileges, including read access to every review column for anonymous visitors. If you ever re-run 04, immediately re-run 10 and 12.
 
 ## 2. Procedure
 
@@ -33,9 +34,38 @@ Files live in `supabase/migrations/`. They are run by hand in the Supabase SQL E
 5. New project only: run `supabase/seed.sql`.
 6. Verify (section 4).
 
-Upgrading the existing project means running **06, 07, 08, 09, 10, 11, 12, 13**. This upgrade (01–05 with rows present, then up to 13) was simulated locally and preserved the rows.
+Upgrading the existing project means running **06, 07, 08, 09, 10, 11, 12, 13, 14**. This upgrade (01–05 with rows present, then up to 14) was simulated locally and preserved the rows.
 
-## 3. What 12 and 13 change in existing data and access
+### Staging execution plan (awaiting a confirmed staging project)
+
+| Step | Action | Writes? | Stop if |
+|---|---|---|---|
+| 1 | Confirm the project ref is **not** the production one | no | it matches |
+| 2 | Run the verification query (section 4) and `privileges_readonly.sql` | no | results are unexpected |
+| 3 | Empty project: run 01–14, one file at a time. Partly migrated: run only the missing files, in order | **yes** | any error |
+| 4 | Run `supabase/seed.sql` (four categories) | **yes** | any error |
+| 5 | Verification query and bucket check | no | counts differ |
+| 6 | Acceptance tests (`docs/STAGING_CHECKLIST.md` §6) | **yes**, test data only | any FAIL |
+
+### Checkpoints for an empty project
+
+Run the section 4 query after each file. The five numbers are: tables in `public` | functions in `public` (extension functions excluded) | row-level security policies on `public` tables | the project's storage policies | `public` tables **without** row-level security (must be 0 from 02 on).
+
+| After | Expected | After | Expected |
+|---|---|---|---|
+| 01 | `12 | 4 | 0 | 0 | 12` (run 02 at once) | 08 | `16 | 17 | 32 | 4 | 0` |
+| 02 | `12 | 4 | 29 | 0 | 0` | 09 | `16 | 19 | 32 | 4 | 0` |
+| 03 | `12 | 4 | 29 | 4 | 0` | 10 | `16 | 19 | 32 | 4 | 0` |
+| 04 | `12 | 4 | 29 | 4 | 0` | 11 | `16 | 20 | 32 | 4 | 0` |
+| 05 | `13 | 4 | 30 | 4 | 0` | 12 | `17 | 26 | 33 | 6 | 0` |
+| 06 | `14 | 9 | 31 | 4 | 0` | 13 | `19 | 33 | 35 | 6 | 0` |
+| 07 | `16 | 13 | 32 | 4 | 0` | 14 | `19 | 35 | 35 | 6 | 0` |
+
+These were measured on a local PostgreSQL with Supabase parts stubbed. A real project may already contain an extra object in `public`; if a number differs, name the extra or missing object before going on.
+
+Final local inventory: 209 columns, 19 primary keys, 25 foreign keys, 14 unique and 84 check constraints, 61 indexes, 30 triggers (including the sign-up trigger). Eight foreign key columns have no leading index (`contact_enquiries.user_id`, `custom_stitching_enquiries.user_id`, `email_outbox.recipient_user_id`, `order_items.product_id`, `payments.refund_updated_by`, `products.created_by`, `reviews.moderated_by`, `reviews.user_id`); this is not an error at the current size.
+
+## 3. What 12, 13 and 14 change in existing data and access
 
 - Existing approved reviews are marked `moderation_status = 'approved'`. No rows are deleted.
 - Anonymous visitors lose access to reviewer account ids (column-level read).
@@ -43,10 +73,11 @@ Upgrading the existing project means running **06, 07, 08, 09, 10, 11, 12, 13**.
 - Site settings gain `is_public` (existing rows stay public).
 - Only orders created or changed after 12 appear in status history.
 - Only events after 13 queue e-mail; nothing is back-filled.
+- 14 widens the allowed e-mail types and adds two triggers. The studio notice needs a contact e-mail saved in Admin → Settings.
 
 ## 4. Verification query
 
-Expected after 01–13: `19 | 33 | 35 | 6 | 0`.
+Expected after 01–14: `19 | 35 | 35 | 6 | 0`.
 
 ```sql
 select
@@ -62,11 +93,11 @@ select
 
 Also: `select id, public, file_size_limit from storage.buckets order by id;` must show `custom-references` as **not** public.
 
-## 5. Rollback of 12 and 13
+## 5. Rollback of 12, 13 and 14
 
-Run 13's rollback first, then 12's. They remove triggers and functions only. Tables, columns, buckets, rows, files and the tighter access rules are kept, so no data is lost and access is never widened. The matching admin screens then show a "needs migration" notice or an error. Re-apply 12 then 13 to restore. The current application expects 12 and 13; rolling back the database does not require rolling back the code, but the new features stop working.
+Run 14's rollback first, then 13's, then 12's. They remove triggers and functions only. Tables, columns, buckets, rows, files and the tighter access rules are kept, so no data is lost and access is never widened. The matching admin screens then show a "needs migration" notice or an error. Re-apply 12, 13 and 14 to restore. The current application expects them; rolling back the database does not require rolling back the code, but the new features stop working.
 
-## 6. Behaviour without 06–13
+## 6. Behaviour without 06–14
 
 The application starts and the public pages work. Checkout and payment fail with a message, and the new admin screens report that a migration is needed.
 
