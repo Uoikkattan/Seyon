@@ -11,7 +11,7 @@ Environments:
 
 | Check | Result |
 |---|---|
-| `npm test` | PASS — 412 passed, 0 failed, 0 skipped (367 before the feature pass; policy-page and Meta feed tests added last) |
+| `npm test` | PASS — 416 passed, 0 failed, 0 skipped (367 before the feature pass; policy-page, Meta feed and all-in-one staging script tests added last) |
 | `npm run lint` | PASS |
 | `npx tsc --noEmit` | PASS |
 | `npm run build` | PASS — 50 pages generated, with the staging public settings |

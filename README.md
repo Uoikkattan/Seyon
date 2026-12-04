@@ -55,6 +55,7 @@ node scripts/verify-migrations.mjs
 | Deployment, backup and recovery | `docs/DEPLOYMENT.md`, `docs/PRODUCTION_DEPLOYMENT_CHECKLIST.md` |
 | Security design | `docs/SECURITY.md` |
 | Instagram / Meta product catalogue | `docs/META_CATALOG.md` |
+| Release audit, blockers and next steps | `docs/FINAL_RELEASE_AUDIT.md` |
 | Test results | `docs/TESTING_REPORT.md` |
 
 ## Before launch

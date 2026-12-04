@@ -36,7 +36,7 @@ Files live in `supabase/migrations/`. They are run by hand in the Supabase SQL E
 
 Upgrading the existing project means running **06, 07, 08, 09, 10, 11, 12, 13, 14**. This upgrade (01–05 with rows present, then up to 14) was simulated locally and preserved the rows.
 
-### Staging execution plan (awaiting a confirmed staging project)
+### Staging execution plan (staging `wzyocvuhjmreuomxajhe`; not yet applied)
 
 | Step | Action | Writes? | Stop if |
 |---|---|---|---|
@@ -46,6 +46,10 @@ Upgrading the existing project means running **06, 07, 08, 09, 10, 11, 12, 13, 1
 | 4 | Run `supabase/seed.sql` (four categories) | **yes** | any error |
 | 5 | Verification query and bucket check | no | counts differ |
 | 6 | Acceptance tests (`docs/STAGING_CHECKLIST.md` §6) | **yes**, test data only | any FAIL |
+
+### All-in-one script for an empty staging project
+
+`supabase/setup/staging_all_in_one.sql` holds 01–14 and the seed, unchanged, in **one transaction**. It refuses to run unless the project has no public tables, functions or policies, no SEYON buckets and no users; checks the counts below after every file; then checks triggers (30), indexes (61), buckets and the seed. Any failure keeps nothing. Paste the whole file into a new SQL Editor query on **staging** and run it once; it ends with one `SEYON staging setup complete` row. It cannot tell which project it is in, so confirm the dashboard address. Do not also run the files one by one. After changing a migration or the seed, rebuild it with `node scripts/build-staging-sql.mjs` (a test fails if it is stale). Tested on local PostgreSQL only.
 
 ### Checkpoints for an empty project
 

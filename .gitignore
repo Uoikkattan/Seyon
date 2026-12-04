@@ -38,6 +38,11 @@ yarn-error.log*
 *.dump
 *.backup
 *.sql.gz
+*.sqlite
+*.sqlite3
+*.db
+/supabase/.temp/
+/supabase/.branches/
 /backups/
 *service-account*.json
 *credentials*.json
