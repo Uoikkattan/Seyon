@@ -1,0 +1,53 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { CollectionsCatalog } from "@/components/catalog/CollectionsCatalog";
+import { getCatalog } from "@/lib/catalog-source";
+import { siteConfig } from "@/lib/site-config";
+
+export const metadata: Metadata = {
+  title: "Collections",
+  description:
+    "Explore SEYON Threadline Designs collections: Designer Blouses, Embroidery Designs, Traditional Wear, and Custom Outfits.",
+  alternates: siteConfig.siteUrl ? { canonical: "/collections" } : undefined,
+  openGraph: {
+    title: `Collections | ${siteConfig.brandName}`,
+    description:
+      "Explore SEYON Threadline Designs collections: Designer Blouses, Embroidery Designs, Traditional Wear, and Custom Outfits.",
+  },
+};
+
+export default async function CollectionsPage() {
+  const { products, categories, source } = await getCatalog();
+  return (
+    <div className="bg-ivory">
+      <section className="border-b border-beige bg-ivory-soft py-12 sm:py-16">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-wine">
+            SEYON Collections
+          </p>
+          <h1 className="mt-3 font-serif text-4xl text-charcoal sm:text-5xl">
+            Curated Silhouettes &amp; Stitching Craft
+          </h1>
+          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-charcoal-muted sm:text-base">
+            Browse our four signature Sewing Lab categories—Designer Blouses,
+            Embroidery Designs, Traditional Wear, and Custom Outfits.
+          </p>
+        </div>
+      </section>
+
+      <Suspense
+        fallback={
+          <div className="mx-auto max-w-7xl px-4 py-16 text-sm text-charcoal-muted sm:px-6 lg:px-8">
+            Loading collections...
+          </div>
+        }
+      >
+        <CollectionsCatalog
+          products={products}
+          categories={categories}
+          isSample={source === "sample"}
+        />
+      </Suspense>
+    </div>
+  );
+}

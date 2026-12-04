@@ -1,0 +1,73 @@
+import Link from "next/link";
+import { EditorialVisual } from "@/components/ui/EditorialVisual";
+import { formatProductPrice, type CatalogProduct } from "@/data/catalog";
+
+interface ProductCardProps {
+  product: CatalogProduct;
+}
+
+export function ProductCard({ product }: ProductCardProps) {
+  const primaryImage = product.images[0];
+
+  return (
+    <article className="group flex flex-col border border-beige bg-white transition-all duration-300 hover:border-wine/40 hover:shadow-[0_18px_42px_-26px_rgba(36,32,32,0.22)]">
+      <Link
+        href={`/products/${product.slug}`}
+        className="block overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine"
+      >
+        <div className="relative overflow-hidden">
+          <EditorialVisual
+            src={primaryImage?.url}
+            alt={primaryImage?.alt || product.name}
+            motif={primaryImage?.motif || "blouse"}
+            label={product.isSample ? "Sample Design Preview" : "Photography coming soon"}
+            aspectClass="aspect-[4/5]"
+            variant="beige"
+          />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-charcoal/50 via-charcoal/15 to-transparent px-4 py-3 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+            <span className="text-[10px] font-medium uppercase tracking-[0.2em] text-ivory">
+              View Silhouette
+            </span>
+            <span className="text-xs text-ivory" aria-hidden="true">
+              →
+            </span>
+          </div>
+        </div>
+
+        <div className="flex flex-1 flex-col justify-between gap-4 p-5">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2 text-[10px] font-medium uppercase tracking-[0.22em] text-wine">
+              <span>{product.categoryName}</span>
+              <span className="text-charcoal-muted">{product.referenceCode}</span>
+            </div>
+
+            <h3 className="font-serif text-2xl leading-snug text-charcoal transition-colors group-hover:text-wine">
+              {product.name}
+            </h3>
+
+            <p className="line-clamp-2 text-xs leading-relaxed text-charcoal-muted">
+              {product.shortDescription}
+            </p>
+          </div>
+
+          <div className="flex items-center justify-between gap-3 border-t border-beige/80 pt-3.5">
+            <span className="text-xs font-medium text-charcoal">
+              {formatProductPrice(product)}
+            </span>
+
+            <div className="flex items-center gap-1.5" aria-label="Available colours">
+              {product.colors.slice(0, 3).map((color) => (
+                <span
+                  key={color.name}
+                  title={color.name}
+                  style={{ backgroundColor: color.hex }}
+                  className="h-3.5 w-3.5 rounded-full border border-charcoal/25"
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+      </Link>
+    </article>
+  );
+}

@@ -1,0 +1,33 @@
+# SEYON THREADLINE DESIGNS — Security Architecture
+
+## 1. Secret Management
+- `SUPABASE_SERVICE_ROLE_KEY`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET` are **server-only** (`import "server-only"` in `src/lib/supabase/service-env.ts` and `src/lib/supabase/admin.ts`).
+- Automated tests (`src/lib/__tests__/payments-security.test.ts`) verify that no client component or browser-exposed module references server-only secrets.
+- `src/lib/payments/config.ts` rejects `rzp_live_...` keys while in Test Mode.
+
+## 2. Authentication & Authorization
+- `src/proxy.ts` performs optimistic session refresh and redirects unauthenticated users away from `/account`, `/checkout`, and `/admin`.
+- Real authorization is enforced in `src/lib/auth/dal.ts` (`getSessionUser`, `requireUser`, `requireAdmin`), which verifies the JWT via `supabase.auth.getUser()` and reads `profiles.role` from the database.
+- `safeNextPath` blocks open redirects (rejects `//`, backslashes, control characters and any URL that resolves off-origin).
+- `profiles.role` is protected by both column-level `GRANT/REVOKE` (migration 04) and the `protect_profile_role` trigger (migration 01).
+
+## 3. Database & Row Level Security (RLS)
+- Every table in `public` has RLS enabled (migration 02 and later; verified by the database tests). Migration 10 removes `TRUNCATE`/`REFERENCES`/`TRIGGER` and unused privileges from the API roles.
+- Customer tables (`customer_addresses`, `orders`, `order_items`, `payments`, `razorpay_orders`) restrict `SELECT` to `user_id = auth.uid()` or `is_admin()`.
+- Internal admin notes live in `public.order_admin_notes` (admin-only RLS, migration 05).
+- `payment_webhook_events` has RLS enabled with no client policies (`service_role` only).
+- All `SECURITY DEFINER` functions set `search_path = ''`, avoid dynamic SQL (`EXECUTE`), and never authorize via spoofable session GUCs (`request.jwt.claim.*`, `current_user`).
+
+## 4. Payment & Order Integrity
+- Order totals are computed in PostgreSQL (`create_customer_order`) from `public.products.price_inr`; client-supplied prices are never trusted.
+- Razorpay Checkout callbacks are verified with constant-time HMAC-SHA256 (`verifyCheckoutSignature`) AND a server-to-server Razorpay API lookup (`fetchPayment`) before `apply_razorpay_payment` confirms the order.
+- Webhooks (`/api/razorpay/webhook`) enforce a 256 KB body limit (both `Content-Length` pre-check and byte-length check), verify `X-Razorpay-Signature` over the raw body before JSON parsing or DB access, and deduplicate by `X-Razorpay-Event-Id`.
+
+## 5. HTTP Security Headers & Storage
+- `next.config.ts` sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Permissions-Policy`.
+- `product-images` storage bucket enforces a 5 MB file limit, image MIME allowlist (`jpeg`, `png`, `webp`, `avif`), and admin-only write policies.
+
+## 6. Known Operational Limitations
+- **Rate limiting**: Next.js / Vercel edge rate limiting (e.g., Vercel WAF or Upstash) is recommended in front of `/api/razorpay/webhook` and `/enquiries` in production.
+- **Unpaid order expiry**: `expire_unpaid_orders` is implemented in migration 08 but not scheduled by default (enable via `pg_cron` after review).
+- **Refunds**: Manual refund tracking only (`admin_set_refund_status`); `refund.*` webhooks are acknowledged and ignored.
