@@ -34,6 +34,14 @@ yarn-error.log*
 .env*
 !.env.example
 
+# database backups contain customer data; credential files contain secrets
+*.dump
+*.backup
+*.sql.gz
+/backups/
+*service-account*.json
+*credentials*.json
+
 # vercel
 .vercel
 

@@ -1,6 +1,8 @@
 # SEYON THREADLINE DESIGNS — Final Production Readiness Report
 
-**Audit date:** 4 December 2026 · **Scope:** repository `D:\Seyon` and read-only probes of the real Supabase project
+**Audit date:** 4 December 2026 · **Scope:** repository `D:\Seyon` and read-only probes of the real Supabase project (probes dated 4 December)
+
+**Version control (updated after the audit):** the audited code is commit `6373728` on the local branch `seyon-website`. A follow-up commit on the same branch adds the staging checklist, a migration verification script, a `.gitignore` fix and these corrections (see `git log`). The repository has **no remote**: nothing has been pushed.
 
 ## Final decision: **NOT READY TO DEPLOY**
 
@@ -142,7 +144,7 @@ Other checks: SQL injection (query builder and parameterised functions) PASS by 
 5. E-mail delivery: confirmation is required and the built-in mailer did not deliver and hit its rate limit. Custom SMTP is needed.
 6. No password reset.
 7. The storefront shows **sample placeholder designs** because no products are published; photography, contact details and WhatsApp number are not configured.
-8. The project is essentially **uncommitted** (a single starter commit), so there is nothing reliable to deploy or roll back to.
+8. The code is committed **only on this computer** (branch `seyon-website`, no remote), so there is no off-machine copy and no source for a hosting platform to deploy from.
 9. No tested backup or restore.
 
 ### Medium
@@ -161,8 +163,8 @@ Other checks: SQL injection (query builder and parameterised functions) PASS by 
 
 ## 13. Required manual actions (in order)
 
-1. Commit the project to a private repository (I have not committed anything).
-2. Create a **separate staging** Supabase project; apply migrations 01–10 and `seed.sql`; run `supabase/audit/privileges_readonly.sql`.
+1. Create a private remote repository and push `seyon-website` (done locally: committed; not pushed).
+2. Create a **separate staging** Supabase project and follow `docs/STAGING_CHECKLIST.md` (migrations 01–10, `seed.sql`, verification queries, acceptance tests).
 3. Put staging values and Razorpay **test** keys in `.env.local` yourself; configure the webhook (see `docs/PAYMENTS.md`).
 4. Set up custom SMTP and the Auth URL settings.
 5. Create a test customer and a dedicated test admin; run the Phase 8 journeys, including upload, refund recording and cross-customer checks.
@@ -197,3 +199,18 @@ See `docs/DEPLOYMENT.md` §2 (variables) and §7 (pre-launch checklist).
 ## Is SEYON ready for production deployment?
 
 **No — NOT READY TO DEPLOY.** It is ready for the next step: a verification run on a separate staging project.
+
+---
+
+## Addendum: follow-up after commit 6373728
+
+| Item | Result |
+|---|---|
+| Changes found after `6373728` before this follow-up | none (clean tree, no stashes) |
+| Secret scan of every blob in all commits | PASS: no findings outside three fake test-fixture keys |
+| `.gitignore` | FIXED: database dumps and credential files were **not** ignored, although the deployment guide produces `seyon.dump` |
+| Migrations 01-10 order, schema changes, re-runs, upgrade from 01-05 with data, rollback of 10 | PASS on in-memory PostgreSQL (`scripts/verify-migrations.mjs`); not run on Supabase |
+| Re-run safety | 01-03 refuse a second run and change nothing; 04-10 are safe to re-run |
+| Staging checklist | `docs/STAGING_CHECKLIST.md` |
+
+The final decision is unchanged: **NOT READY TO DEPLOY** until the staging acceptance tests have passed on a real staging project.
