@@ -17,7 +17,8 @@ async function fresh() {
   await db.exec(`
     create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
     create schema auth; create schema storage;
-    create table auth.users(id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb default '{}');
+    create table auth.users(id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb default '{}',
+      encrypted_password text, email_confirmed_at timestamptz, last_sign_in_at timestamptz, banned_until timestamptz);
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
     create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
     create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text);
@@ -75,7 +76,7 @@ for (const skip of files) {
   console.log(` without ${num(skip)}: ${broke ?? "later migrations still apply (dependency is behavioural, not a SQL error)"}`);
 }
 
-console.log("\n=== 3. Upgrade path from the real project's state (01-05 applied, with data) to 11");
+console.log("\n=== 3. Upgrade path from the real project's state (01-05 applied, with data) to 13");
 const u = await fresh();
 for (const f of files.slice(0, 5)) await apply(u, f);
 await u.exec(fs.readFileSync("supabase/seed.sql", "utf8"));
@@ -96,7 +97,7 @@ const got = {
   publicPolicies: final.policies.filter((p) => p.startsWith("public.")).length,
   storagePolicies: final.policies.filter((p) => p.startsWith("storage.")).length,
 };
-const want = { publicTables: 16, publicFunctions: 20, publicPolicies: 32, storagePolicies: 4 };
+const want = { publicTables: 19, publicFunctions: 33, publicPolicies: 35, storagePolicies: 6 };
 const countsOk = JSON.stringify(got) === JSON.stringify(want);
 console.log(` final object counts: ${JSON.stringify(got)} ${countsOk ? "(as expected)" : "EXPECTED " + JSON.stringify(want)}`);
 if (!countsOk) problems++;
@@ -114,6 +115,23 @@ const rb = await apply(u, "../rollback/20260101000010_least_privilege_rollback.s
 const again = await apply(u, files.find((f) => num(f) === "10"));
 console.log(` rollback: ${rb ?? "ok"} | re-apply 10: ${again ?? "ok"}`);
 if (rb || again) problems++;
+
+console.log("\n=== 6. Rollback scripts for 13 and 12, then re-apply");
+const rows = await counts();
+for (const n of ["13", "12"]) {
+  const name = files.find((f) => num(f) === n).replace(".sql", "_rollback.sql");
+  const err = await apply(u, "../rollback/" + name);
+  console.log(` rollback ${n}: ${err ?? "ok"}`);
+  if (err) problems++;
+}
+for (const n of ["12", "13"]) {
+  const err = await apply(u, files.find((f) => num(f) === n));
+  console.log(` re-apply ${n}: ${err ?? "ok"}`);
+  if (err) problems++;
+}
+const restored = (await snapshot(u)).functions.length === want.publicFunctions && rows === (await counts());
+console.log(` functions restored and rows preserved: ${restored}`);
+if (!restored) problems++;
 
 console.log(`\nproblems: ${problems}`);
 process.exit(problems ? 1 : 0);

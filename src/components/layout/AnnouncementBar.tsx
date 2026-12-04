@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { siteConfig } from "@/lib/site-config";
+import { useSettings } from "@/context/SettingsContext";
 
 export function AnnouncementBar() {
   const [dismissed, setDismissed] = useState(false);
 
-  if (dismissed) {
+  const settings = useSettings();
+
+  if (dismissed || !settings.announcementEnabled || !settings.announcementText) {
     return null;
   }
 
@@ -24,17 +26,17 @@ export function AnnouncementBar() {
         </div>
 
         <p className="flex-1 text-center font-sans tracking-[0.14em] uppercase text-ivory/95 truncate">
-          {siteConfig.announcementText}
+          {settings.announcementText}
         </p>
 
         <div className="flex items-center gap-4 shrink-0">
           <Link
-            href={siteConfig.instagramUrl}
+            href={settings.instagramUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="hidden sm:inline-flex items-center gap-1.5 text-[11px] tracking-[0.16em] uppercase text-beige hover:text-white transition-colors"
           >
-            <span>{siteConfig.instagramHandle}</span>
+            <span>{settings.instagramHandle}</span>
           </Link>
 
           <button

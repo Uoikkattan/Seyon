@@ -15,7 +15,7 @@ Test mode only. `rzp_live_…` keys are rejected by the app. Nothing here is dep
 ## Migrations (apply in order, on a non-production project first)
 
 `…06_create_order_rpc` → `…07_razorpay_payments` → `…08_payment_lifecycle` → `…09_order_transition_guard`.
-Migrations 01–05 must already be applied. None of 06–09 have been applied to any remote database by this repository.
+Migrations 01–05 must already be applied. None of 06–13 have been applied to any remote database by this repository. Later files: `docs/DATABASE_MIGRATION_GUIDE.md`.
 
 ## Payment flow in one paragraph
 
@@ -29,10 +29,10 @@ My Account → a pending order has **Pay now** (`/checkout/pay/<orderId>`). Only
 
 `public.expire_unpaid_orders(ttl_minutes default 60, limit default 100)` (service role only) cancels **pending** orders older than the TTL that have **no authorized or captured payment**, restoring stock exactly once through the same function customers use. Orders a payment or cancel is currently handling are skipped (`skip locked`). A payment that completes *after* expiry is recorded as captured, the order stays cancelled, and the payment is flagged for refund.
 
-Not scheduled by default. After review, on a **non-production** project with `pg_cron`:
+Not scheduled by default. Either call `POST /api/cron/expire-orders` from a scheduler (`docs/ENVIRONMENT_SETUP.md` §7) or, after review on a **non-production** project with `pg_cron` (migration 13 adds the logging wrapper):
 
 ```sql
-select cron.schedule('expire-unpaid-orders', '*/15 * * * *', $$select public.expire_unpaid_orders(60, 100)$$);
+select cron.schedule('expire-unpaid-orders', '*/15 * * * *', $$select public.run_order_expiry(60, 100)$$);
 ```
 
 ## Manual refund workflow (nothing is refunded automatically)
@@ -59,7 +59,7 @@ Razorpay Dashboard (Test Mode) → Webhooks → URL `https://<public-host>/api/r
 
 ## Staging database
 
-Create a separate, disposable Supabase project (never production) and run migrations 01–08 + `seed.sql` in its SQL editor. A real local PostgreSQL concurrency check (no Supabase) can be run with:
+Create a separate, disposable Supabase project (never production) and run migrations 01–13 + `seed.sql` in its SQL editor. A real local PostgreSQL concurrency check (no Supabase) can be run with:
 
 ```powershell
 npm i --prefix $env:TEMP\realpg embedded-postgres pg

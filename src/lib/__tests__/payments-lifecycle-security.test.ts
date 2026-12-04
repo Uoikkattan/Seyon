@@ -102,7 +102,8 @@ test("[cancel] admin status dropdown cancels only through admin_cancel_order (ne
   assert.match(fn, /await requireAdmin\(\)/);
   const cancelBranch = fn.slice(fn.indexOf('status === "cancelled"'), fn.indexOf('.from("orders").update'));
   assert.match(cancelBranch, /rpc\("admin_cancel_order"/);
-  assert.match(cancelBranch, /go\("\/admin\/orders", "saved"\)/, "the cancel branch must return before any plain update");
+  assert.match(cancelBranch, /go\(back, "saved"\)/, "the cancel branch must return before any plain update");
+  assert.match(fn, /const back = str\(formData, "back"\) === "detail" \? `\/admin\/orders\/\$\{id\}` : "\/admin\/orders";/, "only two fixed return pages");
 });
 
 test("[cancel] app RPC argument names match the SQL signatures for every cancellation entry point", () => {

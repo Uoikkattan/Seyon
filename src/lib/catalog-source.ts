@@ -11,6 +11,8 @@ import {
 } from "@/data/catalog";
 import { getSupabasePublicEnv } from "@/lib/supabase/env";
 import { createPublicClient } from "@/lib/supabase/public";
+import { isMissingSchema } from "@/lib/listing";
+import { getSiteSettings } from "@/lib/settings-source";
 
 export const CATALOG_TAG = "catalog";
 
@@ -19,6 +21,8 @@ export interface Catalog {
   categories: CatalogCategory[];
   /** "database" = live Supabase data. "sample" = built-in placeholder catalogue. */
   source: "database" | "sample";
+  /** true when the database could not be read and samples are switched off. */
+  unavailable?: boolean;
 }
 
 export const STOCK_LABELS: Record<string, string> = {
@@ -59,6 +63,7 @@ interface ProductRow {
   short_description: string;
   description: string;
   price_inr: number | string | null;
+  compare_at_price_inr?: number | string | null;
   price_note: string;
   stock_status: string;
   stock_quantity: number | null;
@@ -110,6 +115,7 @@ function mapProduct(row: ProductRow): CatalogProduct | null {
     description: row.description,
     priceInr: row.price_inr === null ? null : Number(row.price_inr),
     priceNote: row.price_note,
+    compareAtPriceInr: row.compare_at_price_inr == null ? null : Number(row.compare_at_price_inr),
     stockStatus: stockLabel,
     sizes: row.sizes,
     colors: row.colors,
@@ -133,11 +139,23 @@ function mapProduct(row: ProductRow): CatalogProduct | null {
   };
 }
 
+const PRODUCT_COLUMNS =
+  "id, slug, reference_code, name, short_description, description, price_inr, price_note, stock_status, stock_quantity, sizes, colors, customization_info, is_featured, is_latest, categories(id, slug, name, tagline, description, motif, is_featured), product_images(id, storage_path, alt_text, caption, sort_order)";
+
+async function readProducts(supabase: ReturnType<typeof createPublicClient>) {
+  const query = (columns: string) =>
+    supabase.from("products").select(columns).eq("is_published", true).order("created_at", { ascending: false }).returns<ProductRow[]>();
+  const full = await query(`compare_at_price_inr, ${PRODUCT_COLUMNS}`);
+  // Before migration 12 the discount column does not exist; the catalogue still loads.
+  return full.error && isMissingSchema(full.error) ? query(PRODUCT_COLUMNS) : full;
+}
+
 /**
  * Public catalogue. Reads published products from Supabase with the anonymous,
  * cookie-less client (RLS-limited). Falls back to the built-in sample
  * catalogue when Supabase is not configured, the query fails, or the database
- * has no published products yet — so the storefront never breaks.
+ * has no published products yet — so the storefront never breaks. When the admin
+ * switches sample designs off, an empty (or unavailable) catalogue is shown instead.
  * Cached; admin actions call updateTag(CATALOG_TAG).
  */
 export async function getCatalog(): Promise<Catalog> {
@@ -145,7 +163,13 @@ export async function getCatalog(): Promise<Catalog> {
   cacheTag(CATALOG_TAG);
   cacheLife("minutes");
 
-  if (!getSupabasePublicEnv()) return SAMPLE;
+  const { showSampleCatalogue } = await getSiteSettings();
+  const fallback = (categories: CatalogCategory[] | null): Catalog =>
+    showSampleCatalogue
+      ? SAMPLE
+      : { products: [], categories: categories ?? catalogCategories, source: "database", unavailable: categories === null };
+
+  if (!getSupabasePublicEnv()) return fallback(catalogCategories);
 
   try {
     const supabase = createPublicClient();
@@ -155,25 +179,16 @@ export async function getCatalog(): Promise<Catalog> {
         .select("id, slug, name, tagline, description, motif, is_featured")
         .eq("is_active", true)
         .order("sort_order"),
-      supabase
-        .from("products")
-        .select(
-          "id, slug, reference_code, name, short_description, description, price_inr, price_note, stock_status, stock_quantity, sizes, colors, customization_info, is_featured, is_latest, categories(id, slug, name, tagline, description, motif, is_featured), product_images(id, storage_path, alt_text, caption, sort_order)"
-        )
-        .eq("is_published", true)
-        .order("created_at", { ascending: false })
-        .returns<ProductRow[]>(),
+      readProducts(supabase),
     ]);
 
     if (catRes.error || prodRes.error || !prodRes.data) {
-      console.error("[catalog] Supabase read failed, using sample catalogue");
-      return SAMPLE;
+      console.error("[catalog] Supabase read failed");
+      return fallback(null);
     }
     const products = prodRes.data
       .map(mapProduct)
       .filter((p): p is CatalogProduct => p !== null);
-    if (products.length === 0) return SAMPLE;
-
     const categories: CatalogCategory[] = (catRes.data as CategoryRow[]).map((c) => ({
       id: c.id,
       slug: c.slug as CategorySlug,
@@ -183,9 +198,10 @@ export async function getCatalog(): Promise<Catalog> {
       motif: c.motif,
       featured: c.is_featured,
     }));
+    if (products.length === 0) return fallback(categories);
     return { products, categories, source: "database" };
   } catch (error) {
-    console.error("[catalog] Supabase error, using sample catalogue", error);
-    return SAMPLE;
+    console.error("[catalog] Supabase error", error);
+    return fallback(null);
   }
 }

@@ -45,6 +45,8 @@ export interface CatalogProduct {
   /** Keep null until genuine SEYON pricing is supplied in Phase C/Admin. */
   priceInr: number | null;
   priceNote: string;
+  /** Original price, only when it is higher than priceInr. */
+  compareAtPriceInr?: number | null;
   /** Display label. Sample data uses "(Sample)" labels; database data uses stock labels. */
   stockStatus: string;
   sizes: string[];
@@ -454,6 +456,14 @@ export function getRelatedProducts(
     (item) => item.slug !== product.slug && item.categorySlug !== product.categorySlug
   );
   return [...sameCategory, ...others].slice(0, limit);
+}
+
+/** The saving to advertise, or null. Never shown unless both prices are real. */
+export function productDiscount(product: Pick<CatalogProduct, "priceInr" | "compareAtPriceInr">) {
+  const { priceInr, compareAtPriceInr } = product;
+  if (priceInr === null || !compareAtPriceInr || compareAtPriceInr <= priceInr) return null;
+  const percent = Math.floor(((compareAtPriceInr - priceInr) / compareAtPriceInr) * 100);
+  return { original: `₹${compareAtPriceInr.toLocaleString("en-IN")}`, percent };
 }
 
 export function formatProductPrice(product: Pick<CatalogProduct, "priceInr" | "priceNote">): string {

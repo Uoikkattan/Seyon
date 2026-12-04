@@ -6,9 +6,16 @@ import {
   observedCategories,
   siteConfig,
 } from "@/lib/site-config";
+import { logoUrl } from "@/lib/site-settings-schema";
+import { getSiteSettings } from "@/lib/settings-source";
 
-export function Footer() {
-  const whatsappUrl = buildWhatsAppUrl();
+export async function Footer() {
+  const settings = await getSiteSettings();
+  const whatsappUrl = buildWhatsAppUrl(undefined, settings.whatsappNumber);
+  const social = [
+    { label: "Facebook", href: settings.facebookUrl },
+    { label: "YouTube", href: settings.youtubeUrl },
+  ].filter((s) => s.href);
 
   return (
     <footer className="border-t border-beige bg-charcoal text-ivory">
@@ -16,9 +23,9 @@ export function Footer() {
         <div className="grid grid-cols-1 gap-12 md:grid-cols-2 lg:grid-cols-12 lg:gap-10">
           {/* Brand Column */}
           <div className="lg:col-span-4 space-y-5">
-            <SeyonLogo variant="light" size="md" href="/" />
+            <SeyonLogo variant="light" size="md" href="/" logoSrc={logoUrl(settings.logoPath)} name={settings.storeName} />
             <p className="font-serif italic text-xl text-beige">
-              &ldquo;{siteConfig.tagline}&rdquo;
+              &ldquo;{settings.tagline}&rdquo;
             </p>
             <p className="max-w-sm text-sm leading-relaxed text-ivory/75">
               {siteConfig.businessIdentity}. Thoughtfully crafted designer blouses,
@@ -27,7 +34,7 @@ export function Footer() {
             </p>
             <div className="pt-1">
               <a
-                href={siteConfig.instagramUrl}
+                href={settings.instagramUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2.5 border border-beige/25 px-4 py-2 text-xs uppercase tracking-[0.18em] text-beige transition-colors hover:border-beige hover:bg-white/5 hover:text-white"
@@ -56,8 +63,13 @@ export function Footer() {
                   />
                   <circle cx="17.2" cy="6.8" r="0.9" fill="currentColor" />
                 </svg>
-                <span>{siteConfig.instagramHandle}</span>
+                <span>{settings.instagramHandle}</span>
               </a>
+              {social.map((s) => (
+                <a key={s.label} href={s.href} target="_blank" rel="noopener noreferrer" className="ml-3 inline-block py-2 text-xs uppercase tracking-[0.18em] text-beige underline underline-offset-4 hover:text-white">
+                  {s.label}
+                </a>
+              ))}
             </div>
           </div>
 
@@ -119,33 +131,40 @@ export function Footer() {
                     Message Sewing Lab on WhatsApp →
                   </a>
                 ) : (
-                  <p className="mt-1 text-xs text-ivory/60">
-                    Configurable via studio WhatsApp number
-                  </p>
+                  <p className="mt-1 text-xs text-ivory/60">Not available yet</p>
                 )}
               </div>
 
-              {siteConfig.contactEmail && (
+              {settings.contactPhone && (
+                <div>
+                  <p className="text-[10px] uppercase tracking-[0.2em] text-beige/70">Phone</p>
+                  <a href={`tel:${settings.contactPhone.replace(/[^0-9+]/g, "")}`} className="mt-1 inline-block text-ivory transition-colors hover:text-beige">
+                    {settings.contactPhone}
+                  </a>
+                </div>
+              )}
+
+              {settings.contactEmail && (
                 <div>
                   <p className="text-[10px] uppercase tracking-[0.2em] text-beige/70">
                     Email
                   </p>
                   <a
-                    href={`mailto:${siteConfig.contactEmail}`}
-                    className="mt-1 inline-block text-ivory hover:text-beige transition-colors"
+                    href={`mailto:${settings.contactEmail}`}
+                    className="mt-1 inline-block break-all text-ivory hover:text-beige transition-colors"
                   >
-                    {siteConfig.contactEmail}
+                    {settings.contactEmail}
                   </a>
                 </div>
               )}
 
-              {siteConfig.businessAddress && (
+              {settings.businessAddress && (
                 <div>
                   <p className="text-[10px] uppercase tracking-[0.2em] text-beige/70">
                     Studio
                   </p>
                   <p className="mt-1 text-ivory/80 leading-relaxed">
-                    {siteConfig.businessAddress}
+                    {settings.businessAddress}
                   </p>
                 </div>
               )}
@@ -166,7 +185,7 @@ export function Footer() {
         {/* Bottom Hairline Bar */}
         <div className="mt-14 flex flex-col items-start justify-between gap-4 border-t border-ivory/10 pt-8 text-xs text-ivory/60 sm:flex-row sm:items-center">
           <p>
-            &copy; 2026 {siteConfig.brandName}. All rights reserved.
+            &copy; 2026 {settings.storeName}. All rights reserved.
           </p>
           <p className="tracking-[0.16em] uppercase text-[10px] text-beige/75">
             Bespoke Indian Women&apos;s Couture &bull; Sewing Lab

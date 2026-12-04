@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { EditorialVisual } from "@/components/ui/EditorialVisual";
-import { formatProductPrice, type CatalogProduct } from "@/data/catalog";
+import { formatProductPrice, productDiscount, type CatalogProduct } from "@/data/catalog";
 
 interface ProductCardProps {
   product: CatalogProduct;
@@ -8,6 +8,7 @@ interface ProductCardProps {
 
 export function ProductCard({ product }: ProductCardProps) {
   const primaryImage = product.images[0];
+  const discount = productDiscount(product);
 
   return (
     <article className="group flex flex-col border border-beige bg-white transition-all duration-300 hover:border-wine/40 hover:shadow-[0_18px_42px_-26px_rgba(36,32,32,0.22)]">
@@ -53,6 +54,13 @@ export function ProductCard({ product }: ProductCardProps) {
           <div className="flex items-center justify-between gap-3 border-t border-beige/80 pt-3.5">
             <span className="text-xs font-medium text-charcoal">
               {formatProductPrice(product)}
+              {discount && (
+                <>
+                  {" "}<s className="font-normal text-charcoal-muted"><span className="sr-only">Original price </span>{discount.original}</s>
+                  {discount.percent > 0 && <span className="text-wine"> {discount.percent}% off</span>}
+                </>
+              )}
+              {product.stockStatus === "Out of Stock" && <span className="block text-wine">Out of Stock</span>}
             </span>
 
             <div className="flex items-center gap-1.5" aria-label="Available colours">

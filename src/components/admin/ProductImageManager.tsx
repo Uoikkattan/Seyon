@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import {
   deleteProductImageAction,
   makePrimaryImageAction,
+  moveImageAction,
   registerProductImageAction,
 } from "@/app/admin/actions";
 import { dangerBtn, ghostBtn, primaryBtn } from "@/components/admin/ui";
@@ -113,6 +114,18 @@ export function ProductImageManager({
                     <input type="hidden" name="productId" value={productId} />
                     <button type="submit" className={ghostBtn}>Make primary</button>
                   </form>
+                )}
+                {(["up", "down"] as const).map((direction) =>
+                  (direction === "up" ? i > 0 : i < images.length - 1) ? (
+                    <form key={direction} action={moveImageAction}>
+                      <input type="hidden" name="id" value={img.id} />
+                      <input type="hidden" name="productId" value={productId} />
+                      <input type="hidden" name="direction" value={direction} />
+                      <button type="submit" className={ghostBtn} aria-label={`Move image ${i + 1} ${direction === "up" ? "earlier" : "later"}`}>
+                        {direction === "up" ? "←" : "→"}
+                      </button>
+                    </form>
+                  ) : null
                 )}
                 <form action={deleteProductImageAction}>
                   <input type="hidden" name="id" value={img.id} />

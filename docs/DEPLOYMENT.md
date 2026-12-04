@@ -30,10 +30,14 @@ Configure these in **Vercel → Project Settings → Environment Variables** (ne
 | `NEXT_PUBLIC_RAZORPAY_KEY_ID` | Public | `rzp_test_...` |
 | `RAZORPAY_KEY_SECRET` | **Server-only** | Razorpay API secret |
 | `RAZORPAY_WEBHOOK_SECRET` | **Server-only** | Minimum 8 characters; must match Razorpay webhook settings |
+| `EMAIL_PROVIDER_API_KEY` | **Server-only** | Resend API key |
+| `EMAIL_FROM` | Server-only | Verified sender address |
+| `CRON_SECRET` | **Server-only** | 16+ characters; protects `/api/cron/*` |
+| `ORDER_EXPIRY_MINUTES` | Server-only | Default 60 |
 
 ## 3. Supabase Setup
 
-1. **Apply migrations 01–11 in exact numeric order** in the Supabase SQL Editor (or via `supabase db push` against staging):
+1. **Apply migrations 01–13 in exact numeric order** (details: `docs/DATABASE_MIGRATION_GUIDE.md`) in the Supabase SQL Editor (or via `supabase db push` against staging):
    - `20260101000001_schema.sql`
    - `20260101000002_rls.sql`
    - `20260101000003_storage.sql`
@@ -45,6 +49,8 @@ Configure these in **Vercel → Project Settings → Environment Variables** (ne
    - `20260101000009_order_transition_guard.sql`
    - `20260101000010_least_privilege.sql` (run `supabase/audit/privileges_readonly.sql` before and after; rollback in `supabase/rollback/`)
    - `20260101000011_enquiry_throttle.sql` (public enquiry flood limit)
+   - `20260101000012_storefront_features.sql`
+   - `20260101000013_notifications_and_jobs.sql`
 2. **Seed categories** (optional for staging): run `supabase/seed.sql`.
 3. **Authentication URLs** (Supabase Dashboard → Authentication → URL Configuration):
    - **Site URL**: `https://<your-domain>`
@@ -54,9 +60,9 @@ Configure these in **Vercel → Project Settings → Environment Variables** (ne
    ```sql
    update public.profiles set role = 'admin' where id = '<user-uuid>';
    ```
-6. **Optional unpaid order expiry schedule** (`pg_cron`, staging/production after review):
+6. **Scheduled jobs** are not active until you create them (`docs/ENVIRONMENT_SETUP.md` §7). `pg_cron` alternative for expiry, after review:
    ```sql
-   select cron.schedule('expire-unpaid-orders', '*/15 * * * *', $$select public.expire_unpaid_orders(60, 100)$$);
+   select cron.schedule('expire-unpaid-orders', '*/15 * * * *', $$select public.run_order_expiry(60, 100)$$);
    ```
 
 ## 4. Razorpay Webhook Configuration

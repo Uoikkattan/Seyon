@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { CollectionsCatalog } from "@/components/catalog/CollectionsCatalog";
 import { getCatalog } from "@/lib/catalog-source";
@@ -17,11 +18,16 @@ export const metadata: Metadata = {
 };
 
 export default async function CollectionsPage() {
-  const { products, categories, source } = await getCatalog();
+  const { products, categories, source, unavailable } = await getCatalog();
   return (
     <div className="bg-ivory">
       <section className="border-b border-beige bg-ivory-soft py-12 sm:py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <nav aria-label="Breadcrumb" className="mb-5 flex gap-2 text-xs text-charcoal-muted">
+            <Link href="/" className="hover:text-wine">Home</Link>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page" className="font-medium text-charcoal">Collections</span>
+          </nav>
           <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-wine">
             SEYON Collections
           </p>
@@ -46,6 +52,7 @@ export default async function CollectionsPage() {
           products={products}
           categories={categories}
           isSample={source === "sample"}
+          unavailable={unavailable === true}
         />
       </Suspense>
     </div>

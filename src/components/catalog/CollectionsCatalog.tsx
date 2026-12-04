@@ -1,32 +1,34 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { ProductCard } from "@/components/catalog/ProductCard";
 import type {
   CatalogCategory,
   CatalogProduct,
   CategorySlug,
 } from "@/data/catalog";
+import { availabilityOf, filterProducts, paginate, SORT_OPTIONS, sortKey, sortProducts } from "@/lib/catalog-query";
 
 interface CollectionsCatalogProps {
   products: CatalogProduct[];
   categories: CatalogCategory[];
   isSample: boolean;
+  unavailable?: boolean;
 }
 
 export function CollectionsCatalog({
   products: sampleProducts,
   categories: catalogCategories,
   isSample,
+  unavailable = false,
 }: CollectionsCatalogProps) {
   const validSlugs = useMemo(
     () => new Set<string>(catalogCategories.map((c) => c.slug)),
     [catalogCategories]
   );
   const searchParams = useSearchParams();
-  const router = useRouter();
 
   const urlCategory = searchParams.get("category") || "all";
   const activeCategory: "all" | CategorySlug | string =
@@ -34,51 +36,43 @@ export function CollectionsCatalog({
       ? urlCategory
       : "all";
 
-  const [searchQuery, setSearchQuery] = useState("");
-  const [availabilityFilter, setAvailabilityFilter] = useState<string>("all");
+  // The address bar holds every filter, so searches can be shared and the header search works.
+  const searchQuery = searchParams.get("q") ?? "";
+  const availabilityFilter = searchParams.get("availability") || "all";
+  const sort = sortKey(searchParams.get("sort"));
 
-  const handleSelectCategory = (slug: string) => {
+  const hrefWith = (changes: Record<string, string>) => {
     const params = new URLSearchParams(searchParams.toString());
-    if (slug === "all") {
-      params.delete("category");
-    } else {
-      params.set("category", slug);
+    if (!("page" in changes)) params.delete("page");
+    for (const [name, value] of Object.entries(changes)) {
+      if (value === "" || value === "all" || (name === "sort" && value === "newest") || (name === "page" && value === "1")) params.delete(name);
+      else params.set(name, value);
     }
     const qs = params.toString();
-    router.replace(qs ? `/collections?${qs}` : "/collections", { scroll: false });
+    return qs ? `/collections?${qs}` : "/collections";
   };
-
-  const resetFilters = () => {
-    setSearchQuery("");
-    setAvailabilityFilter("all");
-    handleSelectCategory("all");
-  };
+  const setFilter = (changes: Record<string, string>) => window.history.replaceState(null, "", hrefWith(changes));
+  const handleSelectCategory = (slug: string) => setFilter({ category: slug });
+  const resetFilters = () => window.history.replaceState(null, "", "/collections");
 
   const currentCategoryInfo = useMemo(
     () => catalogCategories.find((cat) => cat.slug === activeCategory),
     [activeCategory, catalogCategories]
   );
 
-  const filteredProducts = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return sampleProducts.filter((product) => {
-      if (activeCategory !== "all" && product.categorySlug !== activeCategory) {
-        return false;
-      }
-      if (
-        availabilityFilter !== "all" &&
-        product.stockStatus !== availabilityFilter
-      ) {
-        return false;
-      }
-      if (q) {
-        const haystack =
-          `${product.name} ${product.referenceCode} ${product.categoryName} ${product.shortDescription}`.toLowerCase();
-        if (!haystack.includes(q)) return false;
-      }
-      return true;
-    });
-  }, [activeCategory, availabilityFilter, searchQuery, sampleProducts]);
+  const filteredProducts = useMemo(
+    () =>
+      sortProducts(
+        filterProducts(sampleProducts, { query: searchQuery, category: activeCategory, availability: availabilityFilter }),
+        sort
+      ),
+    [activeCategory, availabilityFilter, searchQuery, sampleProducts, sort]
+  );
+  const paged = paginate(filteredProducts, Number(searchParams.get("page") ?? 1));
+  const goToPage = (page: number) => {
+    window.history.pushState(null, "", hrefWith({ page: String(page) }));
+    window.scrollTo({ top: 0 });
+  };
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
@@ -90,9 +84,8 @@ export function CollectionsCatalog({
             Sample Catalogue Preview
           </p>
           <p className="text-xs text-charcoal-muted">
-            Designs shown below are structured sample placeholders. Genuine
-            SEYON product photography, confirmed pricing, and live inventory
-            will be managed through the upcoming admin backend.
+            Designs shown below are sample placeholders for illustration, not
+            products on sale. Pricing is confirmed during consultation.
           </p>
         </div>
         <Link
@@ -151,7 +144,7 @@ export function CollectionsCatalog({
 
         {/* Search & Secondary Filter Row */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-12 sm:items-center">
-          <div className="sm:col-span-6">
+          <div className="sm:col-span-5">
             <label htmlFor="collection-search" className="sr-only">
               Search designs
             </label>
@@ -159,24 +152,25 @@ export function CollectionsCatalog({
               id="collection-search"
               type="search"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              maxLength={80}
+              onChange={(e) => setFilter({ q: e.target.value })}
               placeholder="Search by silhouette, category, or reference code..."
               className="w-full border border-beige bg-white px-4 py-2.5 text-sm text-charcoal placeholder:text-charcoal-muted/70 focus:border-wine focus:outline-none"
             />
           </div>
 
-          <div className="sm:col-span-4">
+          <div className="sm:col-span-3">
             <label htmlFor="availability-filter" className="sr-only">
               Filter by stitching availability
             </label>
             <select
               id="availability-filter"
               value={availabilityFilter}
-              onChange={(e) => setAvailabilityFilter(e.target.value)}
+              onChange={(e) => setFilter({ availability: e.target.value })}
               className="w-full border border-beige bg-white px-4 py-2.5 text-sm text-charcoal focus:border-wine focus:outline-none"
             >
               <option value="all">All Stitching Modes</option>
-              {Array.from(new Set(sampleProducts.map((p) => p.stockStatus))).map(
+              {Array.from(new Set(sampleProducts.map((p) => availabilityOf(p.stockStatus)))).map(
                 (status) => (
                   <option key={status} value={status}>
                     {status}
@@ -186,8 +180,24 @@ export function CollectionsCatalog({
             </select>
           </div>
 
+          <div className="sm:col-span-2">
+            <label htmlFor="sort-order" className="sr-only">
+              Sort designs
+            </label>
+            <select
+              id="sort-order"
+              value={sort}
+              onChange={(e) => setFilter({ sort: e.target.value })}
+              className="w-full border border-beige bg-white px-3 py-2.5 text-sm text-charcoal focus:border-wine focus:outline-none"
+            >
+              {SORT_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </select>
+          </div>
+
           <div className="sm:col-span-2 flex sm:justify-end">
-            <p className="text-xs uppercase tracking-[0.18em] text-charcoal-muted">
+            <p aria-live="polite" className="text-xs uppercase tracking-[0.18em] text-charcoal-muted">
               {filteredProducts.length}{" "}
               {filteredProducts.length === 1 ? "Design" : "Designs"}
             </p>
@@ -208,9 +218,14 @@ export function CollectionsCatalog({
       )}
 
       {/* Product Grid or Empty State */}
-      {filteredProducts.length > 0 ? (
+      {unavailable ? (
+        <div role="alert" className="mt-12 border border-beige bg-ivory-soft px-6 py-16 text-center">
+          <h3 className="font-serif text-3xl text-charcoal">The collection could not be loaded.</h3>
+          <p className="mt-3 text-sm text-charcoal-muted">Please try again in a few minutes.</p>
+        </div>
+      ) : filteredProducts.length > 0 ? (
         <div className="mt-10 grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {filteredProducts.map((product) => (
+          {paged.items.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
         </div>
@@ -242,6 +257,18 @@ export function CollectionsCatalog({
             </Link>
           </div>
         </div>
+      )}
+
+      {!unavailable && paged.pages > 1 && (
+        <nav aria-label="Pages" className="mt-10 flex items-center justify-center gap-4 text-xs uppercase tracking-[0.18em]">
+          <button type="button" disabled={paged.page <= 1} onClick={() => goToPage(paged.page - 1)} className="border border-beige bg-white px-4 py-2.5 text-charcoal hover:border-wine disabled:opacity-40">
+            Previous
+          </button>
+          <span className="text-charcoal-muted">Page {paged.page} of {paged.pages}</span>
+          <button type="button" disabled={paged.page >= paged.pages} onClick={() => goToPage(paged.page + 1)} className="border border-beige bg-white px-4 py-2.5 text-charcoal hover:border-wine disabled:opacity-40">
+            Next
+          </button>
+        </nav>
       )}
     </div>
   );

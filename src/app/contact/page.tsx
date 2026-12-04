@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ContactForm } from "@/components/forms/ContactForm";
 import { buildWhatsAppUrl, siteConfig } from "@/lib/site-config";
+import { getSiteSettings } from "@/lib/settings-source";
 
 export const metadata: Metadata = {
   title: "Contact Us",
@@ -14,8 +15,9 @@ export const metadata: Metadata = {
   },
 };
 
-export default function ContactPage() {
-  const whatsappUrl = buildWhatsAppUrl();
+export default async function ContactPage() {
+  const settings = await getSiteSettings();
+  const whatsappUrl = buildWhatsAppUrl(undefined, settings.whatsappNumber);
 
   return (
     <div className="bg-ivory">
@@ -46,14 +48,14 @@ export default function ContactPage() {
                   Instagram
                 </p>
                 <h2 className="font-serif text-2xl text-charcoal">
-                  {siteConfig.instagramHandle}
+                  {settings.instagramHandle}
                 </h2>
                 <p className="text-xs leading-relaxed text-charcoal-muted">
                   Explore recent designer blouses, embroidery details, and
                   finished silhouettes on Instagram.
                 </p>
                 <a
-                  href={siteConfig.instagramUrl}
+                  href={settings.instagramUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-block pt-1 text-xs font-medium uppercase tracking-[0.2em] text-wine underline underline-offset-4 hover:text-wine-deep"
@@ -102,17 +104,19 @@ export default function ContactPage() {
                   <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-wine">
                     Email
                   </p>
-                  {siteConfig.contactEmail ? (
+                  {settings.contactEmail ? (
                     <a
-                      href={`mailto:${siteConfig.contactEmail}`}
-                      className="mt-1 inline-block text-sm text-charcoal hover:text-wine"
+                      href={`mailto:${settings.contactEmail}`}
+                      className="mt-1 inline-block break-all text-sm text-charcoal hover:text-wine"
                     >
-                      {siteConfig.contactEmail}
+                      {settings.contactEmail}
                     </a>
                   ) : (
-                    <p className="mt-1 text-xs text-charcoal-muted">
-                      Will appear once{" "}
-                      <code>NEXT_PUBLIC_CONTACT_EMAIL</code> is configured.
+                    <p className="mt-1 text-xs text-charcoal-muted">Not published yet. Please use the form.</p>
+                  )}
+                  {settings.contactPhone && (
+                    <p className="mt-3 text-sm text-charcoal">
+                      Phone: <a href={`tel:${settings.contactPhone.replace(/[^0-9+]/g, "")}`} className="hover:text-wine">{settings.contactPhone}</a>
                     </p>
                   )}
                 </div>
@@ -121,15 +125,10 @@ export default function ContactPage() {
                   <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-wine">
                     Business Address
                   </p>
-                  {siteConfig.businessAddress ? (
-                    <p className="mt-1 text-sm leading-relaxed text-charcoal">
-                      {siteConfig.businessAddress}
-                    </p>
+                  {settings.businessAddress ? (
+                    <p className="mt-1 text-sm leading-relaxed text-charcoal">{settings.businessAddress}</p>
                   ) : (
-                    <p className="mt-1 text-xs text-charcoal-muted">
-                      Will appear once{" "}
-                      <code>NEXT_PUBLIC_BUSINESS_ADDRESS</code> is configured.
-                    </p>
+                    <p className="mt-1 text-xs text-charcoal-muted">Not published yet.</p>
                   )}
                 </div>
               </div>

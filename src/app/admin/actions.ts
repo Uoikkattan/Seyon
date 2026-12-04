@@ -5,6 +5,9 @@ import { updateTag } from "next/cache";
 import { requireAdmin } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { CATALOG_TAG } from "@/lib/catalog-source";
+import { isMissingSchema } from "@/lib/listing";
+import { SETTINGS_TAG } from "@/lib/settings-source";
+import { parseSettingsForm } from "@/lib/site-settings-schema";
 
 /**
  * Every action re-verifies the admin role server-side (requireAdmin reads the
@@ -37,6 +40,7 @@ function go(path: string, kind: "saved" | "error", message = "1"): never {
 function dbMessage(error: { code?: string; message: string }) {
   if (error.code === "23505") return "That slug or reference code is already in use.";
   if (error.code === "23503") return "This record is still referenced by other data.";
+  if (isMissingSchema(error)) return "This needs database migrations 12 and 13 to be applied first.";
   if (error.code === "23514") return "A value failed validation (check lengths, price and stock).";
   if (error.code === "42501") return "You are not authorised to do that.";
   // Messages raised by our own order functions/guard are safe, intentional wording.
@@ -94,7 +98,19 @@ export async function saveProductAction(formData: FormData) {
     if (!Number.isInteger(stockQty) || stockQty < 0) go(back, "error", "Stock quantity must be a whole number of 0 or more.");
   }
 
+  const compareRaw = str(formData, "compareAtPrice");
+  let compareAt: number | null = null;
+  if (compareRaw !== "") {
+    compareAt = Number(compareRaw);
+    if (!Number.isFinite(compareAt) || price === null || compareAt <= price) {
+      go(back, "error", "The original price must be higher than the selling price.");
+    }
+  }
+  // Only sent when used, so saving still works before migration 12 is applied.
+  const discount = compareRaw !== "" || str(formData, "hadCompareAt") === "1" ? { compare_at_price_inr: compareAt } : {};
+
   const row = {
+    ...discount,
     name,
     slug,
     reference_code: referenceCode,
@@ -218,6 +234,41 @@ export async function makePrimaryImageAction(formData: FormData) {
   go(`/admin/products/${productId}`, "saved", "primary image set");
 }
 
+/** Moves one image a step earlier or later; the database applies the whole order at once. */
+export async function moveImageAction(formData: FormData) {
+  await requireAdmin();
+  const id = str(formData, "id");
+  const productId = str(formData, "productId");
+  const step = str(formData, "direction") === "up" ? -1 : 1;
+  if (!UUID_RE.test(id) || !UUID_RE.test(productId)) go("/admin/products", "error", "Invalid image.");
+  const back = `/admin/products/${productId}`;
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("product_images").select("id").eq("product_id", productId).order("sort_order").order("created_at");
+  if (error || !data) go(back, "error", "The images could not be read.");
+  const ids = data.map((i) => i.id as string);
+  const from = ids.indexOf(id);
+  const to = from + step;
+  if (from < 0 || to < 0 || to >= ids.length) go(back, "error", "That image cannot be moved further.");
+  [ids[from], ids[to]] = [ids[to], ids[from]];
+  const { error: rpcError } = await supabase.rpc("admin_reorder_product_images", { p_product_id: productId, p_image_ids: ids });
+  if (rpcError) go(back, "error", dbMessage(rpcError));
+  refreshCatalog();
+  go(back, "saved", "image order updated");
+}
+
+export async function setPublishedAction(formData: FormData) {
+  await requireAdmin();
+  const id = str(formData, "id");
+  if (!UUID_RE.test(id)) go("/admin/products", "error", "Invalid product.");
+  const publish = str(formData, "publish") === "1";
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("products").update({ is_published: publish }).eq("id", id).select("id");
+  if (error) go("/admin/products", "error", dbMessage(error));
+  if (!data?.length) go("/admin/products", "error", "Product not found.");
+  refreshCatalog();
+  go("/admin/products", "saved", publish ? "published" : "unpublished");
+}
+
 // --------------------------------------------------------------- categories
 export async function saveCategoryAction(formData: FormData) {
   await requireAdmin();
@@ -277,6 +328,7 @@ export async function updateOrderStatusAction(formData: FormData) {
   const id = str(formData, "id");
   const status = str(formData, "status");
   if (!UUID_RE.test(id) || !ORDER_STATUSES.includes(status)) go("/admin/orders", "error", "Invalid order update.");
+  const back = str(formData, "back") === "detail" ? `/admin/orders/${id}` : "/admin/orders";
   const supabase = await createClient();
   if (status === "cancelled") {
     // Every cancellation goes through the database function so reserved stock is restored
@@ -286,13 +338,14 @@ export async function updateOrderStatusAction(formData: FormData) {
       p_order_id: id,
       p_reason: "cancelled",
     });
-    if (rpcErr) go("/admin/orders", "error", dbMessage(rpcErr));
-    go("/admin/orders", "saved");
+    if (rpcErr) go(back, "error", dbMessage(rpcErr));
+    go(back, "saved");
   }
 
-  const { error } = await supabase.from("orders").update({ status }).eq("id", id);
-  if (error) go("/admin/orders", "error", dbMessage(error));
-  go("/admin/orders", "saved");
+  const { data, error } = await supabase.from("orders").update({ status }).eq("id", id).select("id");
+  if (error) go(back, "error", dbMessage(error));
+  if (!data?.length) go(back, "error", "Order not found.");
+  go(back, "saved");
 }
 
 export async function updateEnquiryAction(formData: FormData) {
@@ -342,6 +395,33 @@ export async function setRefundStatusAction(formData: FormData) {
     );
   }
   go("/admin/orders", "saved", `refund ${status}`);
+}
+
+// ------------------------------------------------------ reviews and settings
+export async function moderateReviewAction(formData: FormData) {
+  await requireAdmin();
+  const id = str(formData, "id");
+  const decision = str(formData, "decision");
+  const state = ["pending", "approved", "rejected"].includes(str(formData, "state")) ? str(formData, "state") : "pending";
+  const back = `/admin/reviews?state=${state}`;
+  if (!UUID_RE.test(id) || !["approved", "rejected"].includes(decision)) go(back, "error", "Invalid review update.");
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("reviews").update({ moderation_status: decision }).eq("id", id).select("id");
+  if (error) go(back, "error", dbMessage(error));
+  if (!data?.length) go(back, "error", "Review not found.");
+  refreshCatalog();
+  go(back, "saved", `review ${decision}`);
+}
+
+export async function saveSettingsAction(formData: FormData) {
+  await requireAdmin();
+  const parsed = parseSettingsForm(formData);
+  if (!parsed.ok) go("/admin/settings", "error", parsed.error);
+  const supabase = await createClient();
+  const { error } = await supabase.from("site_settings").upsert(parsed.rows, { onConflict: "key" });
+  if (error) go("/admin/settings", "error", dbMessage(error));
+  updateTag(SETTINGS_TAG);
+  go("/admin/settings", "saved");
 }
 
 /** Admin-only internal note on an order (public.order_admin_notes, never visible to customers). */

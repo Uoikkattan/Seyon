@@ -19,6 +19,9 @@ const nav = [
   { href: "/admin/products", label: "Products" },
   { href: "/admin/categories", label: "Categories" },
   { href: "/admin/orders", label: "Orders" },
+  { href: "/admin/customers", label: "Customers" },
+  { href: "/admin/reviews", label: "Reviews" },
+  { href: "/admin/settings", label: "Settings" },
   { href: "/admin/enquiries/custom-stitching", label: "Custom Stitching" },
   { href: "/admin/enquiries/contact", label: "Contact Enquiries" },
 ];

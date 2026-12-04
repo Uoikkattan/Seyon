@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { buildWhatsAppUrl, siteConfig } from "@/lib/site-config";
+import { buildWhatsAppUrl } from "@/lib/site-config";
+import { useSettings } from "@/context/SettingsContext";
 
 export function FloatingWhatsAppButton() {
   const [infoOpen, setInfoOpen] = useState(false);
-  const whatsappUrl = buildWhatsAppUrl();
+  const settings = useSettings();
+  const whatsappUrl = buildWhatsAppUrl(undefined, settings.whatsappNumber);
 
   const icon = (
     <svg
@@ -50,7 +52,7 @@ export function FloatingWhatsAppButton() {
       {infoOpen && (
         <div
           role="dialog"
-          aria-label="WhatsApp enquiry configuration"
+          aria-label="WhatsApp enquiries"
           className="mb-3 w-72 border border-beige bg-ivory-soft p-4 text-charcoal shadow-[0_18px_40px_-16px_rgba(36,32,32,0.3)] animate-seyon-fade-up"
         >
           <div className="flex items-start justify-between gap-2">
@@ -67,20 +69,16 @@ export function FloatingWhatsAppButton() {
             </button>
           </div>
           <p className="mt-2 text-xs leading-relaxed text-charcoal-muted">
-            Direct WhatsApp chat activates automatically once{" "}
-            <code className="rounded bg-beige/50 px-1 py-0.5 text-[11px] text-charcoal">
-              NEXT_PUBLIC_WHATSAPP_NUMBER
-            </code>{" "}
-            is configured.
+            WhatsApp chat is not available yet. Please reach us on Instagram or through the contact page.
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-3 pt-1">
             <a
-              href={siteConfig.instagramUrl}
+              href={settings.instagramUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="text-[11px] font-medium uppercase tracking-[0.14em] text-wine underline underline-offset-4"
             >
-              {siteConfig.instagramHandle}
+              {settings.instagramHandle}
             </a>
             <Link
               href="/contact"

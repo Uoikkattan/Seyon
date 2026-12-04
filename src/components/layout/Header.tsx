@@ -5,7 +5,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SeyonLogo } from "@/components/brand/SeyonLogo";
 import { useCart } from "@/context/CartContext";
-import { navigationLinks, siteConfig } from "@/lib/site-config";
+import { navigationLinks } from "@/lib/site-config";
+import { useSettings } from "@/context/SettingsContext";
+import { logoUrl } from "@/lib/site-settings-schema";
 
 const leftNavLinks = navigationLinks.slice(0, 3);
 const rightNavLinks = navigationLinks.slice(3);
@@ -13,6 +15,8 @@ const rightNavLinks = navigationLinks.slice(3);
 export function Header() {
   const pathname = usePathname();
   const { totalQuantity } = useCart();
+  const settings = useSettings();
+  const logo = { logoSrc: logoUrl(settings.logoPath), name: settings.storeName };
   const [openForPathname, setOpenForPathname] = useState<string | null>(null);
   const mobileOpen = openForPathname === pathname;
 
@@ -49,9 +53,9 @@ export function Header() {
       <header className="sticky top-0 z-40 border-b border-beige bg-ivory/95 backdrop-blur-md">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           {/* Desktop Editorial 3-Column Header */}
-          <div className="hidden lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-center lg:gap-8 lg:py-4">
+          <div className="hidden lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-center lg:gap-4 xl:gap-8 lg:py-4">
             {/* Left Navigation */}
-            <nav aria-label="Primary left navigation" className="flex items-center gap-7">
+            <nav aria-label="Primary left navigation" className="flex items-center gap-4 xl:gap-7">
               {leftNavLinks.map((item) => {
                 const active = isActive(item.href);
                 return (
@@ -77,12 +81,12 @@ export function Header() {
 
             {/* Center Brand Monogram & Wordmark */}
             <div className="flex justify-center">
-              <SeyonLogo variant="dark" size="md" />
+              <SeyonLogo {...logo} variant="dark" size="md" />
             </div>
 
             {/* Right Navigation & Boutique Actions */}
-            <div className="flex items-center justify-end gap-7">
-              <nav aria-label="Primary right navigation" className="flex items-center gap-7">
+            <div className="flex items-center justify-end gap-3 xl:gap-7">
+              <nav aria-label="Primary right navigation" className="flex items-center gap-4 xl:gap-7">
                 {rightNavLinks.map((item) => {
                   const active = isActive(item.href);
                   return (
@@ -106,9 +110,20 @@ export function Header() {
                 })}
               </nav>
 
-              <span className="h-4 w-px bg-beige" aria-hidden="true" />
+              <span className="hidden h-4 w-px xl:block bg-beige" aria-hidden="true" />
 
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-3 xl:gap-4">
+                <Link
+                  href="/collections"
+                  aria-label="Search designs"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-beige bg-ivory-soft text-charcoal transition-colors hover:border-wine hover:text-wine"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="h-4 w-4">
+                    <circle cx="11" cy="11" r="6" stroke="currentColor" strokeWidth="1.4" />
+                    <path d="m16 16 4 4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                  </svg>
+                </Link>
+
                 <Link
                   href="/custom-stitching"
                   className="inline-flex items-center border border-wine/35 bg-white/70 px-4 py-2 text-[10px] font-medium uppercase tracking-[0.2em] text-wine transition-all duration-300 hover:border-wine hover:bg-wine hover:text-ivory"
@@ -188,7 +203,7 @@ export function Header() {
               )}
             </button>
 
-            <SeyonLogo variant="dark" size="sm" />
+            <SeyonLogo {...logo} variant="dark" size="sm" />
 
             <Link
               href="/cart"
@@ -245,7 +260,7 @@ export function Header() {
               </svg>
             </button>
 
-            <SeyonLogo variant="dark" size="sm" />
+            <SeyonLogo {...logo} variant="dark" size="sm" />
 
             <Link
               href="/cart"
@@ -276,6 +291,12 @@ export function Header() {
           </div>
 
           <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-between gap-8 px-6 py-8">
+            <form action="/collections" role="search" className="flex gap-2">
+              <label htmlFor="mobile-search" className="sr-only">Search designs</label>
+              <input id="mobile-search" name="q" type="search" maxLength={80} placeholder="Search designs" className="w-full border border-beige bg-white px-4 py-2.5 text-sm" />
+              <button type="submit" className="bg-wine px-4 text-xs font-medium uppercase tracking-[0.18em] text-ivory">Search</button>
+            </form>
+
             <nav aria-label="Mobile primary navigation" className="flex flex-col divide-y divide-beige">
               {navigationLinks.map((item) => {
                 const active = isActive(item.href);
@@ -316,12 +337,12 @@ export function Header() {
               <div className="flex items-center justify-between text-xs text-charcoal-muted pt-2">
                 <span className="uppercase tracking-[0.16em]">Sewing Lab</span>
                 <a
-                  href={siteConfig.instagramUrl}
+                  href={settings.instagramUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-wine underline underline-offset-4"
                 >
-                  {siteConfig.instagramHandle}
+                  {settings.instagramHandle}
                 </a>
               </div>
             </div>

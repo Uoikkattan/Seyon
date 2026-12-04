@@ -1,4 +1,4 @@
-# SEYON — Staging deployment checklist (migrations 01–11)
+# SEYON — Staging deployment checklist (migrations 01–13)
 
 Goal: prove the real customer, admin, checkout and payment workflows on a **separate, disposable Supabase project** with **Razorpay Test Mode**. Nothing in this checklist touches the existing "Seyon Threadline" project. Deployment readiness must not be claimed until section 6 has passed.
 
@@ -24,6 +24,9 @@ To run locally against staging **without editing `.env.local`**, copy `.env.stag
 | `RAZORPAY_KEY_ID` / `NEXT_PUBLIC_RAZORPAY_KEY_ID` | test key id (`rzp_test_…`), identical | no |
 | `RAZORPAY_KEY_SECRET` | test key secret | **yes** |
 | `RAZORPAY_WEBHOOK_SECRET` | a new random value you also enter in Razorpay | **yes** |
+| `EMAIL_PROVIDER_API_KEY` / `EMAIL_FROM` | staging key and verified sender | key **yes** |
+| `CRON_SECRET` | a new random value, 16+ characters | **yes** |
+| `ORDER_EXPIRY_MINUTES` | 15 for testing | no |
 
 - [ ] On the first page load, confirm the site is talking to staging (for example, it shows no products you did not create there).
 
@@ -46,16 +49,19 @@ Measured with `node scripts/verify-migrations.mjs` (in-memory PostgreSQL with Su
 | 09 | `…09_order_transition_guard` | 06, 08 | status transition trigger, `admin_cancel_order` | Yes | Dropping trigger `orders_enforce_transition` disables the guard and re-opens stock leaks. The app's admin cancel needs this file. |
 | 10 | `…10_least_privilege` | 01, 05, 06, 07 | removes unused API privileges and automatic grants on new objects | Yes | Tested script: `supabase/rollback/…10…rollback.sql` (re-opens `TRUNCATE`). |
 | 11 | `…11_enquiry_throttle` | 01, 02 | flood limit on both enquiry tables (5 per contact per hour, 200 per 10 minutes) | Yes | Drop the two throttle triggers and `_throttle_enquiries()`; no data changes. |
+| 12 | `…12_storefront_features` | 01–08 | discount column, image order, review moderation, private `custom-references` bucket, settings visibility, status history, 4 admin functions | Yes | `supabase/rollback/…12…rollback.sql` (keeps data). |
+| 13 | `…13_notifications_and_jobs` | 01–08 | `email_outbox`, `job_runs`, queue triggers, job functions | Yes | `supabase/rollback/…13…rollback.sql` (keeps data). |
 
 Notes
+- If 04 is ever re-run, re-run 10, 12 and 13 afterwards.
 - Numeric order is the supported order. On an **empty** staging project the brief gap between 04 and 05 exposes nothing.
-- Skipping 03, 04, 08, 09, 10 or 11 raises no SQL error in later files, so the SQL Editor will not warn you; the app would still be broken or unprotected. Do not skip any file, and run the verification query below.
-- **For the existing project later (needs your approval, not part of staging):** it already has 01–05, so only 06–11 would be applied, after a backup. That upgrade was simulated with existing rows and preserved them. There is no tested database restore yet.
+- Skipping 03, 04, 08, 09, 10, 11, 12 or 13 raises no SQL error in later files, so the SQL Editor will not warn you; the app would still be broken or unprotected. Do not skip any file, and run the verification query below.
+- **For the existing project later (needs your approval, not part of staging):** it already has 01–05, so only 06–13 would be applied, after a backup. That upgrade was simulated with existing rows and preserved them. There is no tested database restore yet.
 
 ### Verify after migrating
 
 - [ ] Run `supabase/audit/privileges_readonly.sql` and keep the output.
-- [ ] Run this; expected result `16 | 20 | 32 | 4 | 0`:
+- [ ] Run this; expected result `19 | 33 | 35 | 6 | 0`:
 
 ```sql
 select
@@ -63,7 +69,7 @@ select
   (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')) as public_functions,
   (select count(*) from pg_policies where schemaname = 'public') as public_policies,
-  (select count(*) from pg_policies where schemaname = 'storage' and policyname like 'product_images%') as storage_policies,
+  (select count(*) from pg_policies where schemaname = 'storage' and (policyname like 'product_images%' or policyname like 'custom_refs%')) as storage_policies,
   (select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity) as tables_without_rls;
 ```
@@ -119,7 +125,22 @@ select
 - [ ] P6 Webhook delivered and marked successful in Razorpay; re-sending it changes nothing.
 - [ ] P7 Close the browser immediately after paying: the webhook alone confirms the order.
 - [ ] P8 Cancel a pending order, then complete the still-open payment: order stays cancelled, refund required.
-- [ ] P9 Manually run `select public.expire_unpaid_orders(15, 10);` against an old pending order: cancelled, stock restored once.
+- [ ] P9 Manually run `select public.run_order_expiry(15, 10);` against an old pending order: cancelled, stock restored once.
+
+### Reviews, settings and customers
+- [ ] F1 Customer A submits a review; it is not public until an admin approves it; rejecting hides it; editing returns it to pending.
+- [ ] F2 "Verified purchase" appears only for a delivered order.
+- [ ] F3 Settings changes appear on header, footer, contact and home pages; a `javascript:` link is refused.
+- [ ] F4 Compare-at price shows a discount; a value not above the price is refused; checkout charges the price.
+- [ ] F5 Image reorder, publish toggle, product search, order search and filters, status history, dashboard figures.
+- [ ] F6 Customer list and detail; customer A cannot open them.
+
+### Reference photos, e-mail and jobs
+- [ ] J1 A JPEG, PNG or WebP photo under 4 MB reaches the admin screen; a larger or disguised file is refused; its storage address is not publicly readable.
+- [ ] J2 Both job endpoints refuse a missing or wrong secret.
+- [ ] J3 Order, payment, status and contact e-mails arrive once each, also after re-sending the webhook.
+- [ ] J4 With the provider key removed, nothing is marked sent.
+- [ ] J5 The scheduler is created and `job_runs` shows real runs; an old unpaid order expires, a paid one does not.
 
 ### Isolation
 - [ ] I1 Customer B cannot see A's orders, addresses or payments (UI, and opening A's `/checkout/pay/<id>` shows not found).

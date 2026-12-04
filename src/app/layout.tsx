@@ -6,7 +6,9 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { FloatingWhatsAppButton } from "@/components/ui/FloatingWhatsAppButton";
 import { CartProvider } from "@/context/CartContext";
+import { SettingsProvider } from "@/context/SettingsContext";
 import { siteConfig } from "@/lib/site-config";
+import { getSiteSettings } from "@/lib/settings-source";
 import "./globals.css";
 
 const cormorant = Cormorant_Garamond({
@@ -52,13 +54,15 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const settings = await getSiteSettings();
   return (
     <html
       lang="en"
       className={`${cormorant.variable} ${jakarta.variable} h-full`}
     >
       <body className="min-h-full flex flex-col bg-ivory text-charcoal font-sans antialiased">
+        <SettingsProvider value={settings}>
         <CartProvider>
           <AnnouncementBar />
           {/* Header reads usePathname(); Suspense lets dynamic routes ([id]) prerender a shell. */}
@@ -69,6 +73,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Footer />
           <FloatingWhatsAppButton />
         </CartProvider>
+        </SettingsProvider>
       </body>
     </html>
   );

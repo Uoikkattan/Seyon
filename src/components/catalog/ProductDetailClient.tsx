@@ -1,12 +1,15 @@
 "use client";
 
+import { useSettings } from "@/context/SettingsContext";
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ProductCard } from "@/components/catalog/ProductCard";
 import { EditorialVisual } from "@/components/ui/EditorialVisual";
 import { normalizeQuantity, useCart } from "@/context/CartContext";
 import {
   formatProductPrice,
+  productDiscount,
   type CatalogProduct,
 } from "@/data/catalog";
 import {
@@ -25,6 +28,9 @@ export function ProductDetailClient({
   relatedProducts,
 }: ProductDetailClientProps) {
   const { addItem } = useCart();
+  const settings = useSettings();
+  const router = useRouter();
+  const discount = productDiscount(product);
 
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [selectedSize, setSelectedSize] = useState(product.sizes[0] || "Custom Fit");
@@ -34,7 +40,6 @@ export function ProductDetailClient({
   const [quantity, setQuantity] = useState(1);
   const [customizationNote, setCustomizationNote] = useState("");
   const [addedFeedback, setAddedFeedback] = useState(false);
-  const [showWhatsAppPreview, setShowWhatsAppPreview] = useState(false);
 
   const activeImage = product.images[activeImageIndex] || product.images[0];
 
@@ -51,12 +56,12 @@ export function ProductDetailClient({
     productUrl,
   });
 
-  const whatsappUrl = buildWhatsAppUrl(whatsappMessage);
+  const whatsappUrl = buildWhatsAppUrl(whatsappMessage, settings.whatsappNumber);
 
   const isOutOfStock = product.stockStatus === "Out of Stock";
 
-  const handleAddToCart = () => {
-    if (isOutOfStock) return;
+  const putInBag = (replaceQuantity: boolean) => {
+    if (isOutOfStock) return false;
     addItem({
       productId: product.id,
       slug: product.slug,
@@ -72,8 +77,17 @@ export function ProductDetailClient({
       customizationNote,
       motif: activeImage?.motif || "blouse",
       imageUrl: activeImage?.url || null,
-    });
-    setAddedFeedback(true);
+    }, { replaceQuantity });
+    return true;
+  };
+
+  const handleAddToCart = () => {
+    if (putInBag(false)) setAddedFeedback(true);
+  };
+
+  // Checkout requires sign-in and re-checks price and stock on the server.
+  const handleBuyNow = () => {
+    if (putInBag(true)) router.push("/checkout");
   };
 
   return (
@@ -174,8 +188,14 @@ export function ProductDetailClient({
                 </span>
               </div>
 
-              <p className="pt-2 font-serif text-2xl text-wine">
-                {formatProductPrice(product)}
+              <p className="flex flex-wrap items-baseline gap-3 pt-2 font-serif text-2xl text-wine">
+                <span>{formatProductPrice(product)}</span>
+                {discount && (
+                  <>
+                    <s className="text-lg text-charcoal-muted"><span className="sr-only">Original price </span>{discount.original}</s>
+                    {discount.percent > 0 && <span className="font-sans text-sm font-medium">{discount.percent}% off</span>}
+                  </>
+                )}
               </p>
             </div>
 
@@ -311,6 +331,15 @@ export function ProductDetailClient({
                 >
                   {isOutOfStock ? "Out of Stock" : "Add to Shopping Bag"}
                 </button>
+                {!isOutOfStock && !product.isSample && product.priceInr !== null && (
+                  <button
+                    type="button"
+                    onClick={handleBuyNow}
+                    className="flex-1 min-w-[150px] border border-charcoal bg-charcoal px-6 py-3.5 text-xs font-medium uppercase tracking-[0.22em] text-ivory transition-colors hover:bg-wine-deep cursor-pointer"
+                  >
+                    Buy Now
+                  </button>
+                )}
               </div>
 
               {/* WhatsApp Enquiry Button */}
@@ -325,35 +354,12 @@ export function ProductDetailClient({
                   <span aria-hidden="true">↗</span>
                 </a>
               ) : (
-                <div className="space-y-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowWhatsAppPreview((prev) => !prev)}
-                    className="flex w-full items-center justify-center gap-2 border border-wine bg-ivory-soft px-6 py-3.5 text-xs font-medium uppercase tracking-[0.22em] text-wine transition-colors hover:bg-wine hover:text-ivory cursor-pointer"
-                  >
-                    <span>WhatsApp Enquiry (Preview Message)</span>
-                  </button>
-                  {showWhatsAppPreview && (
-                    <div className="border border-beige bg-white p-4 text-xs space-y-2">
-                      <p className="font-medium text-wine">
-                        WhatsApp number not yet configured in{" "}
-                        <code>NEXT_PUBLIC_WHATSAPP_NUMBER</code>. Generated
-                        enquiry payload:
-                      </p>
-                      <pre className="whitespace-pre-wrap bg-ivory-soft p-3 font-sans text-xs text-charcoal border border-beige">
-                        {whatsappMessage}
-                      </pre>
-                      <a
-                        href={siteConfig.instagramUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-block text-wine underline underline-offset-4"
-                      >
-                        Message {siteConfig.instagramHandle} on Instagram ↗
-                      </a>
-                    </div>
-                  )}
-                </div>
+                <Link
+                  href="/contact"
+                  className="flex w-full items-center justify-center gap-2 border border-wine bg-ivory-soft px-6 py-3.5 text-xs font-medium uppercase tracking-[0.22em] text-wine transition-colors hover:bg-wine hover:text-ivory"
+                >
+                  Ask about this design
+                </Link>
               )}
 
               {addedFeedback && (

@@ -10,6 +10,10 @@ export interface EnquiryView {
   status: string;
   adminNote: string | null;
   createdAt: string;
+  /** Short-lived signed link to a private reference photo. */
+  imageUrl?: string | null;
+  imageMissing?: boolean;
+  whatsappUrl?: string | null;
 }
 
 export function EnquiryList({
@@ -46,6 +50,19 @@ export function EnquiryList({
             </dl>
           )}
           <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-charcoal">{e.message}</p>
+          {e.imageUrl && (
+            <a href={e.imageUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={e.imageUrl} alt={`Reference photo for ${e.title}`} className="h-32 w-32 border border-beige object-cover" />
+              <span className="mt-1 block text-xs text-wine underline underline-offset-4">Open reference photo</span>
+            </a>
+          )}
+          {e.imageMissing && <p role="alert" className="mt-3 text-xs text-wine">The reference photo could not be opened.</p>}
+          {e.whatsappUrl && (
+            <p className="mt-3">
+              <a href={e.whatsappUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-wine underline underline-offset-4">Reply on WhatsApp ↗</a>
+            </p>
+          )}
           <form action={updateEnquiryAction} className="mt-4 grid gap-3 sm:grid-cols-[200px_1fr_auto] sm:items-end">
             <input type="hidden" name="id" value={e.id} />
             <input type="hidden" name="kind" value={kind} />

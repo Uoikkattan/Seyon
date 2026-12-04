@@ -97,7 +97,7 @@ test("[privileges] migration 10 applies twice and removes TRUNCATE/REFERENCES/TR
 
 test("[privileges] exact anon surface: catalogue reads and enquiry inserts only", async () => {
   const expected: Record<string, string> = {
-    categories: "SELECT", products: "SELECT", product_images: "SELECT", reviews: "SELECT", site_settings: "SELECT",
+    categories: "SELECT", products: "SELECT", product_images: "SELECT", site_settings: "SELECT",
     contact_enquiries: "INSERT", custom_stitching_enquiries: "INSERT",
   };
   for (const t of await tables()) {
@@ -105,6 +105,9 @@ test("[privileges] exact anon surface: catalogue reads and enquiry inserts only"
     for (const p of ["SELECT", "INSERT", "UPDATE", "DELETE"]) if (await privilege("anon", t, p)) held.push(p);
     assert.equal(held.join(","), expected[t] ?? "", t);
   }
+  // Migration 12 narrows reviews to the columns the storefront shows: no account ids.
+  const columns = await su("select attname from pg_attribute where attrelid = 'public.reviews'::regclass and attnum > 0 and not attisdropped and has_column_privilege('anon', attrelid, attnum, 'SELECT') order by 1");
+  assert.deepEqual(columns.map((c) => c.attname), ["author_name", "body", "created_at", "id", "is_approved", "product_id", "rating", "title", "verified_purchase"]);
 });
 
 test("[privileges] authenticated cannot write server-managed tables; RLS stays on everywhere", async () => {

@@ -3,6 +3,9 @@
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { TOO_MANY_REQUESTS, withinLimit } from "@/lib/request-limits";
+import { saveEnquiryWithImage, type EnquiryStore } from "@/lib/custom-enquiry";
+import { readReferenceImage } from "@/lib/reference-image";
+import { createServiceClient } from "@/lib/supabase/admin";
 
 export type EnquiryResult = { saved: true } | { saved: false; message: string };
 
@@ -15,6 +18,26 @@ const FAILED: EnquiryResult = {
   saved: false,
   message: "We could not save your enquiry. Please check your details and try again.",
 };
+
+const NO_IMAGE_STORAGE: EnquiryResult = {
+  saved: false,
+  message:
+    "We cannot accept the reference image online right now, so nothing was sent. Remove the image to send your request, then share the photo with us on WhatsApp or Instagram.",
+};
+
+function serviceStore(): EnquiryStore | null {
+  try {
+    const client = createServiceClient();
+    return {
+      upload: async (bucket, path, bytes, contentType) =>
+        client.storage.from(bucket).upload(path, bytes, { contentType, upsert: false }),
+      remove: async (bucket, path) => client.storage.from(bucket).remove([path]),
+      insert: async (row) => client.from("custom_stitching_enquiries").insert(row),
+    };
+  } catch {
+    return null;
+  }
+}
 
 const LIMITED: EnquiryResult = { saved: false, message: TOO_MANY_REQUESTS };
 const failure = (error: { message: string }) => (/too many enquiries/i.test(error.message) ? LIMITED : FAILED);
@@ -44,12 +67,23 @@ export async function submitCustomStitchingEnquiry(formData: FormData): Promise<
   if (!row.full_name || !/^\d{10,15}$/.test(whatsapp) || row.design_description.length < 15) {
     return FAILED;
   }
+  const file = formData.get("referenceImage");
+  const image = file instanceof Blob && file.size > 0 ? await readReferenceImage(file) : null;
+  if (image && !image.ok) return { saved: false, message: image.error };
   if (!(await withinLimit("enquiry"))) return LIMITED;
 
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  if (image?.ok) {
+    const store = serviceStore();
+    if (!store) return NO_IMAGE_STORAGE;
+    const result = await saveEnquiryWithImage(store, { ...row, user_id: user?.id ?? null }, image);
+    if (result.saved) return { saved: true };
+    if (result.reason === "upload") return NO_IMAGE_STORAGE;
+    return failure(result);
+  }
   const { error } = await supabase
     .from("custom_stitching_enquiries")
     .insert({ ...row, user_id: user?.id ?? null });

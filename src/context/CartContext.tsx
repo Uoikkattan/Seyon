@@ -42,7 +42,8 @@ interface CartContextValue {
   totalQuantity: number;
   pricedSubtotal: number;
   hasUnpricedItems: boolean;
-  addItem: (item: Omit<CartItem, "key">) => void;
+  /** With replaceQuantity, an identical line takes the new quantity instead of adding to it. */
+  addItem: (item: Omit<CartItem, "key">, options?: { replaceQuantity?: boolean }) => void;
   removeItem: (key: string) => void;
   updateQuantity: (key: string, quantity: number) => void;
   syncVerifiedItems: (updates: VerifiedProductUpdate[]) => void;
@@ -153,7 +154,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     getServerSnapshot
   );
 
-  const addItem = useCallback((incoming: Omit<CartItem, "key">) => {
+  const addItem = useCallback((incoming: Omit<CartItem, "key">, options?: { replaceQuantity?: boolean }) => {
     const cleanNote = incoming.customizationNote.trim();
     const safeQty = normalizeQuantity(incoming.quantity);
     const key = `${incoming.productId}__${incoming.size}__${incoming.colorName}__${cleanNote}`;
@@ -163,7 +164,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (existingIndex >= 0) {
       const updated = current.map((item, idx) =>
         idx === existingIndex
-          ? { ...item, quantity: normalizeQuantity(item.quantity + safeQty) }
+          ? { ...item, quantity: normalizeQuantity(options?.replaceQuantity ? safeQty : item.quantity + safeQty) }
           : item
       );
       writeStoredCart(updated);

@@ -26,13 +26,25 @@
 ## 5. HTTP Security Headers & Storage
 - `next.config.ts` sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Permissions-Policy`.
 - `product-images` storage bucket enforces a 5 MB file limit, image MIME allowlist (`jpeg`, `png`, `webp`, `avif`), and admin-only write policies.
+- `custom-references` is private (4 MB; JPEG, PNG, WebP). Only the server uploads, after checking the file's leading bytes; only admins read, through links that expire after 10 minutes. Browsers cannot attach a stored path to an enquiry.
 
 ## 6. Abuse limits
 - In-memory per-instance limits on sign-in, registration, password reset and both enquiry forms (`src/lib/request-limits.ts`); best effort only.
 - Database throttle on both public enquiry tables (migration 11), which also applies to direct API calls.
 - Password reset links are built only from `NEXT_PUBLIC_SITE_URL`, never from request headers; the response does not reveal whether an account exists.
 
-## 7. Known Operational Limitations
+## 7. Reviews, settings, jobs and e-mail
+- Review approval, author name and "verified purchase" are set by a database trigger; admins cannot rewrite a customer's text.
+- Settings values are validated by type; links must be `https` or same-site.
+- Admin list, search, statistics and reorder functions check `is_admin()` inside the database.
+- `/api/cron/*` require a bearer secret of 16+ characters, compared in constant time.
+- The contact acknowledgement contains nothing the sender typed and is limited to one per address per day.
+
+## 8. Known Operational Limitations
+- Signed-in users can read the account id attached to approved reviews (anonymous visitors cannot).
+- The Content-Security-Policy does not restrict scripts (`script-src`).
+- The 5 MB request body limit applies to every server action.
+- In-app rate limits are per server instance.
 - **Rate limiting**: Next.js / Vercel edge rate limiting (e.g., Vercel WAF or Upstash) is recommended in front of `/api/razorpay/webhook` and `/enquiries` in production.
-- **Unpaid order expiry**: `expire_unpaid_orders` is implemented in migration 08 but not scheduled by default (enable via `pg_cron` after review).
+- **Unpaid order expiry**: implemented (migrations 08 and 13, `/api/cron/expire-orders`) but not scheduled until an operator creates the schedule.
 - **Refunds**: Manual refund tracking only (`admin_set_refund_status`); `refund.*` webhooks are acknowledged and ignored.

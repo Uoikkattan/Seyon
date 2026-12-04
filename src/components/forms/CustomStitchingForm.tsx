@@ -1,13 +1,14 @@
 "use client";
 
+import { useSettings } from "@/context/SettingsContext";
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { submitCustomStitchingEnquiry } from "@/app/enquiries/actions";
 import {
   buildCustomStitchingWhatsAppMessage,
   buildWhatsAppUrl,
   sanitizePhoneDigits,
-  siteConfig,
 } from "@/lib/site-config";
+import { REFERENCE_MAX_BYTES } from "@/lib/reference-image";
 
 interface FormErrors {
   fullName?: string;
@@ -37,6 +38,7 @@ const sizeOptions = [
 ] as const;
 
 export function CustomStitchingForm() {
+  const settings = useSettings();
   const [fullName, setFullName] = useState("");
   const [whatsappNumber, setWhatsappNumber] = useState("");
   const [clothingCategory, setClothingCategory] = useState<string>(
@@ -47,7 +49,8 @@ export function CustomStitchingForm() {
   const [measurements, setMeasurements] = useState("");
   const [preferredColor, setPreferredColor] = useState("");
   const [deliveryDate, setDeliveryDate] = useState("");
-  const [referenceFileName, setReferenceFileName] = useState("");
+  const [referenceFile, setReferenceFile] = useState<File | null>(null);
+  const referenceFileName = referenceFile?.name ?? "";
   const [referencePreviewUrl, setReferencePreviewUrl] = useState<string | null>(
     null
   );
@@ -59,35 +62,30 @@ export function CustomStitchingForm() {
     preferredSize: string;
     deliveryDate: string;
     whatsappPreviewMessage: string;
+    imageSent: boolean;
   } | null>(null);
 
   const handleImageChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) {
-      setReferenceFileName("");
+      setReferenceFile(null);
       setReferencePreviewUrl(null);
       return;
     }
+    // A rejected file must not leave an earlier one selected.
+    const reject = (message: string) => {
+      setErrors((prev) => ({ ...prev, referenceImage: message }));
+      setReferenceFile(null);
+      setReferencePreviewUrl(null);
+      event.target.value = "";
+    };
 
     const allowed = ["image/jpeg", "image/png", "image/webp"];
-    if (!allowed.includes(file.type)) {
-      setErrors((prev) => ({
-        ...prev,
-        referenceImage: "Please upload a JPG, PNG, or WEBP image.",
-      }));
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      setErrors((prev) => ({
-        ...prev,
-        referenceImage: "Reference image must be 5 MB or smaller.",
-      }));
-      return;
-    }
+    if (!allowed.includes(file.type)) return reject("Please upload a JPG, PNG, or WEBP image.");
+    if (file.size > REFERENCE_MAX_BYTES) return reject("Reference image must be 4 MB or smaller.");
 
     setErrors((prev) => ({ ...prev, referenceImage: undefined }));
-    setReferenceFileName(file.name);
+    setReferenceFile(file);
 
     const reader = new FileReader();
     reader.onload = () => {
@@ -155,6 +153,7 @@ export function CustomStitchingForm() {
     fd.set("measurements", measurements.trim());
     fd.set("preferredColor", preferredColor.trim());
     fd.set("deliveryDate", deliveryDate);
+    if (referenceFile) fd.set("referenceImage", referenceFile);
     try {
       const result = await submitCustomStitchingEnquiry(fd);
       if (!result.saved) {
@@ -185,11 +184,12 @@ export function CustomStitchingForm() {
       preferredSize,
       deliveryDate,
       whatsappPreviewMessage,
+      imageSent: referenceFile !== null,
     });
   };
 
   const directWhatsAppUrl = submittedSummary
-    ? buildWhatsAppUrl(submittedSummary.whatsappPreviewMessage)
+    ? buildWhatsAppUrl(submittedSummary.whatsappPreviewMessage, settings.whatsappNumber)
     : null;
 
   return (
@@ -231,8 +231,7 @@ export function CustomStitchingForm() {
             <strong>{submittedSummary.clothingCategory}</strong> (
             {submittedSummary.preferredSize}, target date{" "}
             {submittedSummary.deliveryDate}) has been
-            saved. The SEYON studio will contact you on WhatsApp. (Reference
-            image upload is not stored yet; please share it on WhatsApp.)
+            saved{submittedSummary.imageSent ? " with your reference image" : ""}. The SEYON studio will contact you on WhatsApp.
           </p>
           {directWhatsAppUrl ? (
             <div className="space-y-1.5">
@@ -252,8 +251,7 @@ export function CustomStitchingForm() {
           ) : (
             <div className="space-y-2">
               <p className="text-xs text-charcoal-muted">
-                Once <code>NEXT_PUBLIC_WHATSAPP_NUMBER</code> is configured,
-                this button opens WhatsApp directly with your formatted brief:
+                A copy of your brief, if you would like to share it with us:
               </p>
               <pre className="whitespace-pre-wrap border border-beige bg-white p-3 font-sans text-xs text-charcoal">
                 {submittedSummary.whatsappPreviewMessage}
@@ -460,7 +458,7 @@ export function CustomStitchingForm() {
           htmlFor="cs-reference-image"
           className="block text-xs font-medium uppercase tracking-[0.18em] text-charcoal"
         >
-          Reference Design Image (Optional, JPG/PNG/WEBP up to 5 MB)
+          Reference Design Image (Optional, JPG/PNG/WEBP up to 4 MB)
         </label>
         <input
           id="cs-reference-image"
@@ -483,7 +481,7 @@ export function CustomStitchingForm() {
             <div className="text-xs">
               <p className="font-medium text-charcoal">{referenceFileName}</p>
               <p className="text-charcoal-muted">
-                Local preview attached for consultation reference.
+                Sent privately with your request; only SEYON staff can view it.
               </p>
             </div>
           </div>
@@ -511,12 +509,12 @@ export function CustomStitchingForm() {
           </a>
         ) : (
           <a
-            href={siteConfig.instagramUrl}
+            href={settings.instagramUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center justify-center border border-charcoal/25 bg-ivory-soft px-6 py-4 text-xs font-medium uppercase tracking-[0.2em] text-charcoal transition-colors hover:border-wine hover:text-wine"
           >
-            Share on {siteConfig.instagramHandle} ↗
+            Share on {settings.instagramHandle} ↗
           </a>
         )}
       </div>

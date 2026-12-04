@@ -7,6 +7,7 @@ interface SeyonLogoProps {
   size?: "sm" | "md" | "lg";
   showSubtitle?: boolean;
   logoSrc?: string;
+  name?: string;
   href?: string;
   className?: string;
 }
@@ -22,6 +23,7 @@ export function SeyonLogo({
   size = "md",
   showSubtitle = true,
   logoSrc,
+  name = siteConfig.brandName,
   href = "/",
   className = "",
 }: SeyonLogoProps) {
@@ -56,7 +58,7 @@ export function SeyonLogo({
     <span className="inline-flex items-center gap-3">
       <Image
         src={resolvedLogoSrc}
-        alt={siteConfig.brandName}
+        alt={name}
         width={sizeStyles.imgWidth}
         height={sizeStyles.imgHeight}
         className="h-auto w-auto object-contain"
@@ -137,7 +139,7 @@ export function SeyonLogo({
   return (
     <Link
       href={href}
-      aria-label={`${siteConfig.brandName} — Home`}
+      aria-label={`${name} — Home`}
       className={`inline-flex items-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-wine ${className}`}
     >
       {content}

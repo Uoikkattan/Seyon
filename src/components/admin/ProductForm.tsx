@@ -10,6 +10,7 @@ export interface ProductFormValues {
   short_description: string;
   description: string;
   price_inr: number | string | null;
+  compare_at_price_inr?: number | string | null;
   price_note: string;
   stock_status: string;
   stock_quantity: number | null;
@@ -87,9 +88,13 @@ export function ProductForm({
         <textarea id="description" name="description" rows={5} maxLength={5000} defaultValue={values.description} className={fieldClass} />
       </Field>
 
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      {values.compare_at_price_inr != null && <input type="hidden" name="hadCompareAt" value="1" />}
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         <Field label="Price (₹)" htmlFor="price" hint="Blank = price on consultation.">
           <input id="price" name="price" type="number" min={0} step="0.01" defaultValue={values.price_inr ?? ""} className={fieldClass} />
+        </Field>
+        <Field label="Original price (₹)" htmlFor="compareAtPrice" hint="Optional. Shown struck through as a discount; must be higher than the price.">
+          <input id="compareAtPrice" name="compareAtPrice" type="number" min={0} step="0.01" defaultValue={values.compare_at_price_inr ?? ""} className={fieldClass} />
         </Field>
         <Field label="Price note" htmlFor="priceNote" hint="Shown when no price is set.">
           <input id="priceNote" name="priceNote" maxLength={120} defaultValue={values.price_note} className={fieldClass} />

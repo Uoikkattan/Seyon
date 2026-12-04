@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { buildWhatsAppUrl, getWhatsAppConfig } from "@/lib/whatsapp";
+import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import { useSettings } from "@/context/SettingsContext";
 
 export function WhatsAppAction({
   message,
@@ -17,8 +18,8 @@ export function WhatsAppAction({
   const [previewOpen, setPreviewOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const url = buildWhatsAppUrl(message);
-  const cfg = getWhatsAppConfig();
+  const settings = useSettings();
+  const url = buildWhatsAppUrl(message, settings.whatsappNumber);
 
   const btnClass =
     variant === "primary"
@@ -57,9 +58,9 @@ export function WhatsAppAction({
       </button>
       {previewOpen && (
         <div className="border border-beige bg-white p-4 text-xs space-y-2.5">
-          {cfg.warning && (
-            <p className="font-medium text-wine">{cfg.warning}</p>
-          )}
+          <p className="font-medium text-wine">
+            WhatsApp chat is not available yet. Copy your message and send it to us on Instagram.
+          </p>
           <pre className="whitespace-pre-wrap border border-beige bg-ivory-soft p-3 font-sans text-xs text-charcoal">
             {message}
           </pre>

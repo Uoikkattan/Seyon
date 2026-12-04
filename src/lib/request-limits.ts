@@ -9,6 +9,7 @@ const rules = {
   register: { limit: 5, windowMs: 60 * MINUTE },
   passwordReset: { limit: 3, windowMs: 15 * MINUTE },
   enquiry: { limit: 5, windowMs: 10 * MINUTE },
+  review: { limit: 10, windowMs: 60 * MINUTE },
 } as const;
 
 const limiters = Object.fromEntries(

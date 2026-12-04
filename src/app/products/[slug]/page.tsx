@@ -2,16 +2,18 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { ProductDetailClient } from "@/components/catalog/ProductDetailClient";
+import { ProductReviews } from "@/components/catalog/ProductReviews";
 import { getProductBySlug, getRelatedProducts } from "@/data/catalog";
 import { getCatalog } from "@/lib/catalog-source";
+import { averageRating } from "@/lib/review-validation";
+import { getApprovedReviews, type ReviewList } from "@/lib/reviews-source";
 import { siteConfig } from "@/lib/site-config";
 import { serializeJsonLd } from "@/lib/json-ld";
 
 export async function generateStaticParams() {
   const { products } = await getCatalog();
-  return products.map((product) => ({
-    slug: product.slug,
-  }));
+  // Cache Components needs at least one entry; an empty shop renders "not found" for it.
+  return products.length ? products.map((product) => ({ slug: product.slug })) : [{ slug: "unavailable" }];
 }
 
 export async function generateMetadata({
@@ -59,6 +61,8 @@ async function ProductDetailContent({
 
   const relatedProducts = getRelatedProducts(product, 3, products);
   const primaryImage = product.images.find((img) => img.url)?.url;
+  const reviews: ReviewList = product.isSample ? { state: "disabled" } : await getApprovedReviews(product.id);
+  const ratings = reviews.state === "ok" ? reviews.reviews.map((r) => r.rating) : [];
   const productJsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -71,6 +75,8 @@ async function ProductDetailContent({
       name: siteConfig.brandName,
     },
     ...(primaryImage ? { image: [primaryImage] } : {}),
+    // Only genuine, approved reviews are ever described to search engines.
+    ...(ratings.length ? { aggregateRating: { "@type": "AggregateRating", ratingValue: averageRating(ratings), reviewCount: ratings.length } } : {}),
     ...(product.priceInr !== null
       ? {
           offers: {
@@ -91,7 +97,8 @@ async function ProductDetailContent({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(productJsonLd) }}
       />
-      <ProductDetailClient product={product} relatedProducts={relatedProducts} />
+      <ProductDetailClient key={product.id} product={product} relatedProducts={relatedProducts} />
+      <ProductReviews productId={product.id} slug={product.slug} list={reviews} />
     </>
   );
 }

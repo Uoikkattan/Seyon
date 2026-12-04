@@ -31,6 +31,10 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   poweredByHeader: false,
   partialPrefetching: true,
+  experimental: {
+    // A custom-stitching reference photo (4 MB at most, checked again on the server).
+    serverActions: { bodySizeLimit: "5mb" },
+  },
   async headers() {
     return [
       {

@@ -1,7 +1,7 @@
 // REAL PostgreSQL multi-connection concurrency verification for the payment functions.
 //
 // Starts a throwaway local PostgreSQL (real Postgres binaries via `embedded-postgres`) on
-// 127.0.0.1:54329 in a temp directory, applies migrations 01–11 from supabase/migrations
+// 127.0.0.1:54329 in a temp directory, applies migrations 01–13 from supabase/migrations
 // (Supabase's own auth/storage pieces are stubbed), then runs many REAL concurrent
 // connections against the payment/order/stock functions and checks invariants.
 //
@@ -122,7 +122,7 @@ try {
   await sysq(`
     create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
     create schema auth; create schema storage;
-    create table auth.users(id uuid primary key default gen_random_uuid(), raw_user_meta_data jsonb default '{}');
+    create table auth.users(id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb default '{}');
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
     create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
     create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text);
@@ -131,7 +131,7 @@ try {
     revoke all on schema public from public; grant usage on schema auth,storage to anon,authenticated;`);
   for (const f of fs.readdirSync(MIG).sort()) await sysq(fs.readFileSync(path.join(MIG, f), "utf8"));
   await sysq(fs.readFileSync("supabase/seed.sql", "utf8"));
-  check("migrations 01–11 apply in order on real PostgreSQL", true);
+  check("migrations 01–13 apply in order on real PostgreSQL", true);
   await sysq("select 1 from (select 1) x"); // keep connection helpers warm
   for (const id of [A, B, ADMIN]) await sysq("insert into auth.users(id) values($1)", [id]);
   await sysq("update public.profiles set role='admin' where id=$1", [ADMIN]);
@@ -380,6 +380,40 @@ try {
     const won = rs.filter((r) => r.ok).length;
     const [p] = await sysq("select stock_quantity s, stock_status st from public.products where id=$1", [scarce]);
     check("S14 30 concurrent buyers for 5 pieces: exactly 5 succeed, stock 0, marked out of stock", won === 5 && p.s === 0 && p.st === "out_of_stock" && rs.filter((r) => !r.ok).every((r) => /out of stock|Insufficient stock/.test(r.error)), `succeeded=${won} stock=${p.s} status=${p.st}`);
+  }
+
+  // ---- S15: several e-mail dispatchers at once never claim the same message
+  {
+    await sysq("update auth.users set email = 'user-' || left(id::text, 36) || '@test.invalid'");
+    const [{ c: due }] = await sysq("select count(*)::int c from public.email_outbox where status='pending' and next_attempt_at <= now()");
+    const rs = await Promise.all(Array.from({ length: 12 }, () => run("service_role", null, "select id from public.claim_email_batch(100)")));
+    const ids = rs.flatMap((r) => (r.ok ? r.rows.map((x) => String(x.id)) : []));
+    check("S15 12 concurrent e-mail claims: no message claimed twice", rs.every((r) => r.ok) && due > 0 && new Set(ids).size === ids.length && ids.length === Math.min(due, 1200), `due=${due} claimed=${ids.length} distinct=${new Set(ids).size}`);
+    const [{ c: dup }] = await sysq("select count(*)::int c from (select dedupe_key from public.email_outbox group by dedupe_key having count(*) > 1) x");
+    check("S15 repeated payment callbacks and webhooks queued each notice once", dup === 0, `duplicates=${dup}`);
+  }
+
+  // ---- S16: overlapping scheduler runs expire each unpaid order once
+  {
+    const orders = [];
+    for (let i = 0; i < 10; i++) {
+      const o = await newOrder(A, 2);
+      await age(o, 3);
+      orders.push(o.orderId);
+    }
+    const rs = await Promise.all(Array.from({ length: 8 }, () => run("service_role", null, "select public.run_order_expiry(60, 500) r")));
+    const expired = rs.flatMap((r) => (r.ok ? r.rows[0].r.order_ids ?? [] : []));
+    const mine = expired.filter((id) => orders.includes(id));
+    check("S16 8 overlapping expiry runs: every aged order expired exactly once", rs.every((r) => r.ok && r.rows[0].r.ok) && mine.length === 10 && new Set(mine).size === 10, `expired=${mine.length} distinct=${new Set(mine).size}`);
+    const [{ c }] = await sysq("select count(*)::int c from public.job_runs where job='expire_unpaid_orders' and ok");
+    check("S16 every run is recorded", c >= 8, `recorded=${c}`);
+  }
+
+  // ---- S17: one customer, many simultaneous review submissions
+  {
+    const rs = await Promise.all(Array.from({ length: 15 }, () => run("authenticated", B, "insert into public.reviews(product_id,user_id,rating,body,is_approved) values($1,$2,5,'Concurrent review text',false)", [PRODUCT, B])));
+    const [{ c }] = await sysq("select count(*)::int c from public.reviews where product_id=$1 and user_id=$2", [PRODUCT, B]);
+    check("S17 15 concurrent reviews by one customer: exactly one stored", c === 1 && rs.filter((r) => r.ok).length === 1 && rs.filter((r) => !r.ok).every((r) => r.code === "23505"), `stored=${c}`);
   }
 
   await invariants("final");

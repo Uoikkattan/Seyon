@@ -2,9 +2,12 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { setRefundStatusAction, updateOrderStatusAction } from "@/app/admin/actions";
-import { EmptyRow, fieldClass, Flash, formatDate, ghostBtn, PageHeader, statusLabel } from "@/components/admin/ui";
+import { LoadError, Pager } from "@/components/admin/ListControls";
+import { EmptyRow, fieldClass, Flash, formatDate, ghostBtn, PageHeader, primaryBtn, statusLabel } from "@/components/admin/ui";
+import { choice, isMissingSchema, ORDER_STATUSES, pageCount, pageNumber, PAYMENT_STATES, searchTerm, type Params } from "@/lib/listing";
 
-const STATUSES = ["pending", "confirmed", "in_production", "ready", "shipped", "delivered", "cancelled"];
+const STATUSES = ORDER_STATUSES;
+const PAGE_SIZE = 20;
 
 interface OrderRow {
   id: string;
@@ -23,18 +26,40 @@ export const instant = false;
 export default async function AdminOrdersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ saved?: string; error?: string }>;
+  searchParams: Promise<Params>;
 }) {
   await requireAdmin();
-  const { saved, error } = await searchParams;
+  const params = await searchParams;
+  const saved = typeof params.saved === "string" ? params.saved : undefined;
+  const error = typeof params.error === "string" ? params.error : undefined;
+  const q = searchTerm(params.q);
+  const status = choice(params.status, ORDER_STATUSES);
+  const payment = choice(params.payment, PAYMENT_STATES);
+  const page = pageNumber(params.page);
   const supabase = await createClient();
-  const { data } = await supabase
+
+  // Search and filtering happen in the database (migration 12). Without it the newest
+  // orders are still listed, unfiltered.
+  const search = await supabase.rpc("admin_search_orders", {
+    p_search: q || null,
+    p_status: status || null,
+    p_payment: payment || null,
+    p_limit: PAGE_SIZE,
+    p_offset: (page - 1) * PAGE_SIZE,
+  });
+  const matches = (search.data ?? []) as { order_id: string; payment_state: string; total_count: number | string }[];
+  const filterable = !isMissingSchema(search.error);
+  const total = Number(matches[0]?.total_count ?? 0);
+  let list = supabase
     .from("orders")
     .select("id, order_number, status, subtotal_inr, contact_phone, created_at, profiles(full_name), order_items(product_name, quantity, size, color)")
-    .order("created_at", { ascending: false })
-    .limit(200)
-    .returns<OrderRow[]>();
-  const orders = data ?? [];
+    .order("created_at", { ascending: false });
+  list = filterable ? list.in("id", matches.map((m) => m.order_id)) : list.limit(PAGE_SIZE);
+  const listRes = filterable && matches.length === 0 ? null : await list.returns<OrderRow[]>();
+  const loadFailed = (filterable && search.error) || listRes?.error;
+  const orders = listRes?.data ?? [];
+  const paymentState = new Map(matches.map((m) => [m.order_id, m.payment_state]));
+  const query = { q, status, payment };
 
   // Payments are fetched separately so this page keeps working before the
   // Razorpay migration (000007) has been applied (the query then errors and is ignored).
@@ -76,9 +101,36 @@ export default async function AdminOrdersPage({
     <>
       <PageHeader eyebrow="Sales" title="Orders" />
       <Flash saved={saved} error={error} />
-      {orders.length === 0 ? (
+      {filterable ? (
+        <form role="search" className="mb-6 grid gap-3 border border-beige bg-white p-4 sm:grid-cols-[1fr_180px_180px_auto] sm:items-end">
+          <div>
+            <label htmlFor="q" className="sr-only">Search orders</label>
+            <input id="q" name="q" type="search" maxLength={80} defaultValue={q} placeholder="Order number, name, e-mail or phone" className={fieldClass} />
+          </div>
+          <div>
+            <label htmlFor="status" className="sr-only">Order status filter</label>
+            <select id="status" name="status" defaultValue={status} className={fieldClass}>
+              <option value="">All statuses</option>
+              {STATUSES.map((s) => <option key={s} value={s}>{statusLabel(s)}</option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="payment" className="sr-only">Payment filter</label>
+            <select id="payment" name="payment" defaultValue={payment} className={fieldClass}>
+              <option value="">All payments</option>
+              {PAYMENT_STATES.map((s) => <option key={s} value={s}>{statusLabel(s)}</option>)}
+            </select>
+          </div>
+          <button type="submit" className={primaryBtn}>Apply</button>
+        </form>
+      ) : (
+        <p className="mb-6 text-xs text-charcoal-muted">Search and filters need database migration 12. Showing the newest {PAGE_SIZE} orders.</p>
+      )}
+      {loadFailed ? (
+        <LoadError />
+      ) : orders.length === 0 ? (
         <EmptyRow>
-          No orders yet. Customer orders placed through checkout will appear here.
+          {q || status || payment || page > 1 ? "No orders match these filters." : "No orders yet. Customer orders placed through checkout will appear here."}
         </EmptyRow>
       ) : (
         <ul className="space-y-4">
@@ -92,6 +144,7 @@ export default async function AdminOrdersPage({
                     </Link>
                   </p>
                   <p className="text-xs text-charcoal-muted">
+                    {paymentState.has(o.id) ? `${statusLabel(paymentState.get(o.id)!)} · ` : ""}
                     {o.profiles?.full_name || "Customer"} · {formatDate(o.created_at)}
                     {o.contact_phone ? ` · ${o.contact_phone}` : ""}
                   </p>
@@ -152,6 +205,7 @@ export default async function AdminOrdersPage({
           ))}
         </ul>
       )}
+      {filterable && <Pager path="/admin/orders" query={query} page={page} pages={pageCount(total, PAGE_SIZE)} />}
     </>
   );
 }

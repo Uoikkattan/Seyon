@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { siteConfig } from "@/lib/site-config";
+import { getSiteSettings } from "@/lib/settings-source";
 
 const signatureCraftPillars = [
   {
@@ -24,7 +25,8 @@ const signatureCraftPillars = [
   },
 ] as const;
 
-export function HeroSection() {
+export async function HeroSection() {
+  const settings = await getSiteSettings();
   return (
     <section
       aria-labelledby="hero-heading"
@@ -186,12 +188,12 @@ export function HeroSection() {
 
                   {/* Bottom Instagram reference */}
                   <a
-                    href={siteConfig.instagramUrl}
+                    href={settings.instagramUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-[10px] font-medium uppercase tracking-[0.24em] text-charcoal/80 hover:text-wine transition-colors"
                   >
-                    Showcase on {siteConfig.instagramHandle} →
+                    Showcase on {settings.instagramHandle} →
                   </a>
                 </div>
 

@@ -3,6 +3,7 @@ import { ProductCard } from "@/components/catalog/ProductCard";
 import { EditorialVisual } from "@/components/ui/EditorialVisual";
 import type { CatalogCategory, CatalogProduct } from "@/data/catalog";
 import { buildWhatsAppUrl, siteConfig } from "@/lib/site-config";
+import { getSiteSettings } from "@/lib/settings-source";
 
 const whyChoosePillars = [
   {
@@ -556,7 +557,8 @@ export function CustomStitchingPromoSection() {
   );
 }
 
-export function CustomerAndInstagramGallerySection() {
+export async function CustomerAndInstagramGallerySection() {
+  const settings = await getSiteSettings();
   return (
     <section
       aria-labelledby="community-gallery-heading"
@@ -613,11 +615,11 @@ export function CustomerAndInstagramGallerySection() {
                 10 &mdash; On Instagram
               </p>
               <h3 className="font-serif text-3xl text-charcoal">
-                Follow {siteConfig.instagramHandle}
+                Follow {settings.instagramHandle}
               </h3>
             </div>
             <a
-              href={siteConfig.instagramUrl}
+              href={settings.instagramUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 border border-wine px-5 py-2.5 text-xs font-medium uppercase tracking-[0.2em] text-wine transition-colors hover:bg-wine hover:text-ivory"
@@ -631,15 +633,15 @@ export function CustomerAndInstagramGallerySection() {
             {instagramPreviewFrames.map((frame) => (
               <a
                 key={frame.id}
-                href={siteConfig.instagramUrl}
+                href={settings.instagramUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="group block border border-beige bg-ivory-soft p-2.5 transition-colors hover:border-wine/50"
               >
                 <EditorialVisual
-                  alt={`${frame.label} on ${siteConfig.instagramHandle}`}
+                  alt={`${frame.label} on ${settings.instagramHandle}`}
                   motif={frame.motif}
-                  label={siteConfig.instagramHandle}
+                  label={settings.instagramHandle}
                   aspectClass="aspect-square"
                   variant="beige"
                 />
@@ -655,8 +657,9 @@ export function CustomerAndInstagramGallerySection() {
   );
 }
 
-export function ContactCtaSection() {
-  const whatsappUrl = buildWhatsAppUrl();
+export async function ContactCtaSection() {
+  const settings = await getSiteSettings();
+  const whatsappUrl = buildWhatsAppUrl(undefined, settings.whatsappNumber);
 
   return (
     <section
@@ -696,7 +699,7 @@ export function ContactCtaSection() {
             </a>
           ) : (
             <a
-              href={siteConfig.instagramUrl}
+              href={settings.instagramUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center justify-center border border-charcoal/30 bg-white px-7 py-3.5 text-xs font-medium uppercase tracking-[0.22em] text-charcoal transition-colors hover:border-wine hover:text-wine"
