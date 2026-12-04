@@ -59,6 +59,14 @@ export function AuthForm({
         </div>
       )}
 
+      {isLogin && (
+        <p className="text-right text-xs">
+          <Link href="/forgot-password" className="text-wine underline underline-offset-4">
+            Forgot your password?
+          </Link>
+        </p>
+      )}
+
       <div aria-live="polite">
         {state.error && (
           <p role="alert" className="border border-wine/30 bg-ivory-soft px-4 py-3 text-sm text-wine">

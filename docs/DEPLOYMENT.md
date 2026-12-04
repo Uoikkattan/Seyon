@@ -33,7 +33,7 @@ Configure these in **Vercel → Project Settings → Environment Variables** (ne
 
 ## 3. Supabase Setup
 
-1. **Apply migrations 01–10 in exact numeric order** in the Supabase SQL Editor (or via `supabase db push` against staging):
+1. **Apply migrations 01–11 in exact numeric order** in the Supabase SQL Editor (or via `supabase db push` against staging):
    - `20260101000001_schema.sql`
    - `20260101000002_rls.sql`
    - `20260101000003_storage.sql`
@@ -44,6 +44,7 @@ Configure these in **Vercel → Project Settings → Environment Variables** (ne
    - `20260101000008_payment_lifecycle.sql`
    - `20260101000009_order_transition_guard.sql`
    - `20260101000010_least_privilege.sql` (run `supabase/audit/privileges_readonly.sql` before and after; rollback in `supabase/rollback/`)
+   - `20260101000011_enquiry_throttle.sql` (public enquiry flood limit)
 2. **Seed categories** (optional for staging): run `supabase/seed.sql`.
 3. **Authentication URLs** (Supabase Dashboard → Authentication → URL Configuration):
    - **Site URL**: `https://<your-domain>`
@@ -95,6 +96,6 @@ No backup or restore has been exercised for this project. Before launch:
 - [ ] Custom SMTP configured in Supabase Auth (the built-in mailer is heavily rate limited).
 - [ ] At least one real product published (otherwise the storefront shows sample placeholders).
 - [ ] Administrator account promoted; `select id, role from public.profiles where role = 'admin'` lists only intended ids.
-- [ ] Rate limiting in front of sign-in, enquiry forms and the webhook.
+- [ ] Edge rate limiting (host firewall) in addition to the built-in per-instance limits and the database enquiry throttle.
 - [ ] Unpaid-order expiry scheduled, or a manual routine agreed.
 - [ ] Test enquiries and test users removed.

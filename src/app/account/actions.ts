@@ -89,12 +89,13 @@ export async function deleteAddressAction(formData: FormData) {
   const id = s(formData, "id");
   if (!UUID_RE.test(id)) go("error", "Invalid address.");
   const supabase = await createClient();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("customer_addresses")
     .delete()
     .eq("id", id)
-    .eq("user_id", user.id);
-  if (error) go("error", "Could not delete the address.");
+    .eq("user_id", user.id)
+    .select("id");
+  if (error || !data || data.length === 0) go("error", "Could not delete the address.");
   go("saved", "address removed");
 }
 
@@ -103,6 +104,16 @@ export async function setDefaultAddressAction(formData: FormData) {
   const id = s(formData, "id");
   if (!UUID_RE.test(id)) go("error", "Invalid address.");
   const supabase = await createClient();
+  // Confirm the address is the caller's BEFORE clearing, or a stale id would remove
+  // the existing default and still report success.
+  const { data: owned } = await supabase
+    .from("customer_addresses")
+    .select("id")
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (!owned) go("error", "Address not found.");
+
   // Clear first: a partial unique index allows only one default per user.
   await supabase.from("customer_addresses").update({ is_default: false }).eq("user_id", user.id);
   const { error } = await supabase

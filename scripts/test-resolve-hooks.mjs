@@ -15,6 +15,9 @@ function tryFile(base) {
   return null;
 }
 
+// The project's .ts files are ES modules; say so instead of letting Node guess.
+const asModule = (url) => (url.endsWith(".ts") ? { format: "module-typescript" } : {});
+
 export async function resolve(specifier, context, nextResolve) {
   // "server-only" throws outside the Next.js server build; make it a no-op in tests.
   if (specifier === "server-only") {
@@ -29,6 +32,11 @@ export async function resolve(specifier, context, nextResolve) {
   ) {
     candidate = tryFile(path.resolve(path.dirname(fileURLToPath(context.parentURL)), specifier));
   }
-  if (candidate) return { url: pathToFileURL(candidate).href, shortCircuit: true };
-  return nextResolve(specifier, context);
+  if (candidate) {
+    const url = pathToFileURL(candidate).href;
+    return { url, ...asModule(url), shortCircuit: true };
+  }
+  const resolved = await nextResolve(specifier, context);
+  const ours = resolved.url.startsWith(pathToFileURL(path.join(ROOT, "src")).href);
+  return ours ? { ...resolved, ...asModule(resolved.url) } : resolved;
 }

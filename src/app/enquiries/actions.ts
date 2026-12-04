@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { TOO_MANY_REQUESTS, withinLimit } from "@/lib/request-limits";
 
 export type EnquiryResult = { saved: true } | { saved: false; message: string };
 
@@ -14,6 +15,9 @@ const FAILED: EnquiryResult = {
   saved: false,
   message: "We could not save your enquiry. Please check your details and try again.",
 };
+
+const LIMITED: EnquiryResult = { saved: false, message: TOO_MANY_REQUESTS };
+const failure = (error: { message: string }) => (/too many enquiries/i.test(error.message) ? LIMITED : FAILED);
 
 const s = (v: FormDataEntryValue | null) => String(v ?? "").trim();
 
@@ -40,6 +44,7 @@ export async function submitCustomStitchingEnquiry(formData: FormData): Promise<
   if (!row.full_name || !/^\d{10,15}$/.test(whatsapp) || row.design_description.length < 15) {
     return FAILED;
   }
+  if (!(await withinLimit("enquiry"))) return LIMITED;
 
   const supabase = await createClient();
   const {
@@ -48,7 +53,7 @@ export async function submitCustomStitchingEnquiry(formData: FormData): Promise<
   const { error } = await supabase
     .from("custom_stitching_enquiries")
     .insert({ ...row, user_id: user?.id ?? null });
-  return error ? FAILED : { saved: true };
+  return error ? failure(error) : { saved: true };
 }
 
 export async function submitContactEnquiry(formData: FormData): Promise<EnquiryResult> {
@@ -61,6 +66,7 @@ export async function submitContactEnquiry(formData: FormData): Promise<EnquiryR
     message: s(formData.get("message")).slice(0, 3000),
   };
   if (!row.name || row.contact.length < 3 || row.message.length < 10) return FAILED;
+  if (!(await withinLimit("enquiry"))) return LIMITED;
 
   const supabase = await createClient();
   const {
@@ -69,5 +75,5 @@ export async function submitContactEnquiry(formData: FormData): Promise<EnquiryR
   const { error } = await supabase
     .from("contact_enquiries")
     .insert({ ...row, user_id: user?.id ?? null });
-  return error ? FAILED : { saved: true };
+  return error ? failure(error) : { saved: true };
 }

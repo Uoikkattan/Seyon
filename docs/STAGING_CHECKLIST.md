@@ -1,4 +1,4 @@
-# SEYON — Staging deployment checklist (migrations 01–10)
+# SEYON — Staging deployment checklist (migrations 01–11)
 
 Goal: prove the real customer, admin, checkout and payment workflows on a **separate, disposable Supabase project** with **Razorpay Test Mode**. Nothing in this checklist touches the existing "Seyon Threadline" project. Deployment readiness must not be claimed until section 6 has passed.
 
@@ -11,7 +11,7 @@ Goal: prove the real customer, admin, checkout and payment workflows on a **sepa
 
 ## 2. Environment (enter values yourself; never paste them into chat or commit them)
 
-To run locally against staging **without editing `.env.local`**, create `.env.development.local`. `npm run dev` gives it priority over `.env.local`.
+To run locally against staging **without editing `.env.local`**, copy `.env.staging.example` to `.env.development.local`. `npm run dev` gives it priority over `.env.local`.
 
 > **Warning:** any variable you leave out of `.env.development.local` falls back to `.env.local`, which points at the existing project. Set **all** of the variables below. It applies to `npm run dev` only; `npm run build` / `npm start` do not read it.
 
@@ -45,16 +45,17 @@ Measured with `node scripts/verify-migrations.mjs` (in-memory PostgreSQL with Su
 | 08 | `…08_payment_lifecycle` | 06, 07 | refund tracking columns, expiry function, refund-flag triggers | Yes | Dropping loses refund records. Expiry is inert unless scheduled. |
 | 09 | `…09_order_transition_guard` | 06, 08 | status transition trigger, `admin_cancel_order` | Yes | Dropping trigger `orders_enforce_transition` disables the guard and re-opens stock leaks. The app's admin cancel needs this file. |
 | 10 | `…10_least_privilege` | 01, 05, 06, 07 | removes unused API privileges and automatic grants on new objects | Yes | Tested script: `supabase/rollback/…10…rollback.sql` (re-opens `TRUNCATE`). |
+| 11 | `…11_enquiry_throttle` | 01, 02 | flood limit on both enquiry tables (5 per contact per hour, 200 per 10 minutes) | Yes | Drop the two throttle triggers and `_throttle_enquiries()`; no data changes. |
 
 Notes
 - Numeric order is the supported order. On an **empty** staging project the brief gap between 04 and 05 exposes nothing.
-- Skipping 03, 04, 08, 09 or 10 raises no SQL error in later files, so the SQL Editor will not warn you; the app would still be broken or unprotected. Do not skip any file, and run the verification query below.
-- **For the existing project later (needs your approval, not part of staging):** it already has 01–05, so only 06–10 would be applied, after a backup. That upgrade was simulated with existing rows and preserved them. There is no tested database restore yet.
+- Skipping 03, 04, 08, 09, 10 or 11 raises no SQL error in later files, so the SQL Editor will not warn you; the app would still be broken or unprotected. Do not skip any file, and run the verification query below.
+- **For the existing project later (needs your approval, not part of staging):** it already has 01–05, so only 06–11 would be applied, after a backup. That upgrade was simulated with existing rows and preserved them. There is no tested database restore yet.
 
 ### Verify after migrating
 
 - [ ] Run `supabase/audit/privileges_readonly.sql` and keep the output.
-- [ ] Run this; expected result `16 | 19 | 32 | 4 | 0`:
+- [ ] Run this; expected result `16 | 20 | 32 | 4 | 0`:
 
 ```sql
 select
@@ -71,8 +72,11 @@ select
 
 ## 4. Auth, accounts and services
 
-- [ ] Authentication → URL Configuration: Site URL and redirect URLs set to the staging address.
-- [ ] Custom SMTP configured; a test confirmation email arrives.
+- [ ] Authentication → URL Configuration: Site URL = staging address; add `<staging-address>/auth/confirm` (and `<staging-address>/**`) to Redirect URLs. `NEXT_PUBLIC_SITE_URL` must be the same address, or password reset stays switched off.
+- [ ] Recommended email templates (Authentication → Email Templates) so links also work when opened on another device:
+  - Confirm signup: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup`
+  - Reset password: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery`
+- [ ] Custom SMTP (Project Settings → Authentication → SMTP): host, port, user, password and sender address from your mail provider, entered only in the dashboard. A test confirmation email arrives.
 - [ ] Register **customer A**, **customer B** and a **dedicated test admin** with addresses you control. Never promote a real customer.
 - [ ] Promote only the test admin, by exact id, then check the list:
   ```sql
@@ -89,16 +93,21 @@ select
 
 ### Customer
 - [ ] C1 Register, confirm by email, sign in, sign out, sign in again; session survives a reload.
+- [ ] C1b "Forgot your password?" sends an email; the link opens "Choose a new password"; the new password works and the old one does not.
+- [ ] C1c An expired or reused email link shows "invalid or has expired".
 - [ ] C2 Edit profile; add, edit, set default and delete an address.
 - [ ] C3 Browse and filter published staging products; product images load.
 - [ ] C4 Cart: add, change quantity, remove; survives a reload.
 - [ ] C5 Contact and custom-stitching enquiries appear in the admin screens.
+- [ ] C6 The sixth enquiry from one contact within an hour is politely refused.
+- [ ] C7 Opening an order number in My Account shows items, address and payment.
 
 ### Admin
 - [ ] A1 Signed-out visitor and customer A are both refused `/admin`.
 - [ ] A2 Create and edit a category and a product; upload several images; set the primary; delete one; delete a product.
 - [ ] A3 Non-image and over-5 MB uploads are refused.
 - [ ] A4 Order list, status changes in the allowed order; a disallowed change (for example delivered → pending) is refused.
+- [ ] A4b Open an order in Admin, save an internal note, confirm the customer cannot see it.
 - [ ] A5 Cancel a paid order: stock returns once, payment shows "Refund required"; record initiated then completed with a test refund reference.
 
 ### Checkout and payment (Razorpay test methods only)

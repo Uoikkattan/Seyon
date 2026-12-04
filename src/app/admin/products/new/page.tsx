@@ -3,6 +3,9 @@ import { createClient } from "@/lib/supabase/server";
 import { Flash, PageHeader } from "@/components/admin/ui";
 import { ProductForm, emptyProduct } from "@/components/admin/ProductForm";
 
+// Signed-in admin page, rendered per request (see admin/layout.tsx).
+export const instant = false;
+
 export default async function NewProductPage({
   searchParams,
 }: {

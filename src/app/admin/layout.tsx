@@ -5,6 +5,10 @@ import { requireAdmin } from "@/lib/auth/dal";
 import { logoutAction } from "@/lib/auth/actions";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 
+// Every admin page is rendered per request behind the sign-in check, so navigations
+// here are allowed to wait on the server (opts out of instant-navigation validation).
+export const instant = false;
+
 export const metadata: Metadata = {
   title: "Admin",
   robots: { index: false, follow: false },

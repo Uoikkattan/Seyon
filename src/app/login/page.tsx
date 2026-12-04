@@ -9,15 +9,24 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-async function LoginBody({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-  const { next } = await searchParams;
-  return <AuthForm mode="login" next={safeNextPath(next)} />;
+async function LoginBody({ searchParams }: { searchParams: Promise<{ next?: string; notice?: string }> }) {
+  const { next, notice } = await searchParams;
+  return (
+    <>
+      {notice === "link-invalid" && (
+        <p role="alert" className="mb-4 border border-wine/30 bg-ivory-soft px-4 py-3 text-sm text-wine">
+          That email link is invalid or has expired. Please sign in, or request a new link.
+        </p>
+      )}
+      <AuthForm mode="login" next={safeNextPath(next)} />
+    </>
+  );
 }
 
 export default function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string; notice?: string }>;
 }) {
   return (
     <div className="bg-ivory py-14 sm:py-20">

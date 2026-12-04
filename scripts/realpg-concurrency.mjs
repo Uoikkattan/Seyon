@@ -1,7 +1,7 @@
 // REAL PostgreSQL multi-connection concurrency verification for the payment functions.
 //
 // Starts a throwaway local PostgreSQL (real Postgres binaries via `embedded-postgres`) on
-// 127.0.0.1:54329 in a temp directory, applies migrations 01–10 from supabase/migrations
+// 127.0.0.1:54329 in a temp directory, applies migrations 01–11 from supabase/migrations
 // (Supabase's own auth/storage pieces are stubbed), then runs many REAL concurrent
 // connections against the payment/order/stock functions and checks invariants.
 //
@@ -98,7 +98,7 @@ const count = (arr, v) => arr.filter((x) => x === v).length;
 
 async function invariants(label) {
   const [stock] = await sysq("select stock_quantity s from public.products where id=$1", [PRODUCT]);
-  const [res] = await sysq("select coalesce(sum(quantity),0)::int q from public.order_stock_reservations where status='reserved'");
+  const [res] = await sysq("select coalesce(sum(quantity),0)::int q from public.order_stock_reservations where status='reserved' and product_id=$1", [PRODUCT]);
   check(`${label}: stock invariant (initial − current = still reserved)`, INITIAL_STOCK - stock.s === res.q, `stock=${stock.s} reserved=${res.q}`);
   const [a] = await sysq(`select count(*)::int c from public.orders o where o.status='confirmed' and not exists (select 1 from public.payments p where p.order_id=o.id and p.status='captured')`);
   check(`${label}: no confirmed order without a captured payment`, a.c === 0, `violations=${a.c}`);
@@ -131,7 +131,7 @@ try {
     revoke all on schema public from public; grant usage on schema auth,storage to anon,authenticated;`);
   for (const f of fs.readdirSync(MIG).sort()) await sysq(fs.readFileSync(path.join(MIG, f), "utf8"));
   await sysq(fs.readFileSync("supabase/seed.sql", "utf8"));
-  check("migrations 01–10 apply in order on real PostgreSQL", true);
+  check("migrations 01–11 apply in order on real PostgreSQL", true);
   await sysq("select 1 from (select 1) x"); // keep connection helpers warm
   for (const id of [A, B, ADMIN]) await sysq("insert into auth.users(id) values($1)", [id]);
   await sysq("update public.profiles set role='admin' where id=$1", [ADMIN]);
@@ -353,6 +353,33 @@ try {
     await probe.query("rollback");
     await probe.end();
     console.log(`INFO  Supabase-style login topology (authenticator is a member of anon/authenticated/service_role): arbitrary SQL inside an 'authenticated' request ${can ? "CAN" : "cannot"} SET ROLE service_role. No database check can stop arbitrary SQL execution; PostgREST not exposing it is the boundary.`);
+  }
+
+  // ---- S13: concurrent checkout with ONE idempotency key creates one order
+  {
+    const stockBefore = (await sysq("select stock_quantity s from public.products where id=$1", [PRODUCT]))[0].s;
+    const key = "77777777-0000-4000-8000-000000000001";
+    const place = () => run("authenticated", A, "select public.create_customer_order($1::jsonb,$2::jsonb,'+91 9876543210',null,$3) r",
+      [JSON.stringify([{ product_id: PRODUCT, size: "M", color: "Wine", quantity: 2 }]), JSON.stringify({ recipient_name: "T", phone: "+91 9876543210", line1: "1 St", city: "C", state: "TN", postal_code: "600001" }), key]);
+    const rs = await Promise.all(Array.from({ length: 25 }, place));
+    const ids = new Set(rs.filter((r) => r.ok).map((r) => r.rows[0].r.order_id));
+    const stockAfter = (await sysq("select stock_quantity s from public.products where id=$1", [PRODUCT]))[0].s;
+    const [{ c }] = await sysq("select count(*)::int c from public.orders where idempotency_key=$1", [key]);
+    check("S13 25 concurrent submissions with one idempotency key: one order, stock deducted once", rs.every((r) => r.ok) && ids.size === 1 && c === 1 && stockBefore - stockAfter === 2, `orders=${c} distinct=${ids.size} deducted=${stockBefore - stockAfter} errors=${rs.filter((r) => !r.ok).length}`);
+  }
+
+  // ---- S14: many customers race for the last few pieces: never oversold
+  {
+    const scarce = "22222222-0000-4000-8000-000000000002";
+    const [{ id: cat }] = await sysq("select id from public.categories limit 1");
+    await sysq(`insert into public.products(id,slug,reference_code,name,category_id,is_published,price_inr,stock_status,stock_quantity,sizes,colors)
+                values($1,'scarce','SC-1','Scarce',$2,true,100,'in_stock',5,'{M}','[{"name":"Wine","hex":"#482B36"}]')`, [scarce, cat]);
+    const place = (i) => run("authenticated", i % 2 ? A : B, "select public.create_customer_order($1::jsonb,$2::jsonb,'+91 9876543210',null,gen_random_uuid()) r",
+      [JSON.stringify([{ product_id: scarce, size: "M", color: "Wine", quantity: 1 }]), JSON.stringify({ recipient_name: "T", phone: "+91 9876543210", line1: "1 St", city: "C", state: "TN", postal_code: "600001" })]);
+    const rs = await Promise.all(Array.from({ length: 30 }, (_, i) => place(i)));
+    const won = rs.filter((r) => r.ok).length;
+    const [p] = await sysq("select stock_quantity s, stock_status st from public.products where id=$1", [scarce]);
+    check("S14 30 concurrent buyers for 5 pieces: exactly 5 succeed, stock 0, marked out of stock", won === 5 && p.s === 0 && p.st === "out_of_stock" && rs.filter((r) => !r.ok).every((r) => /out of stock|Insufficient stock/.test(r.error)), `succeeded=${won} stock=${p.s} status=${p.st}`);
   }
 
   await invariants("final");

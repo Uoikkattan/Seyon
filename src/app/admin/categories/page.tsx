@@ -55,6 +55,9 @@ function CategoryForm({ cat }: { cat?: Cat }) {
   );
 }
 
+// Signed-in admin page, rendered per request (see admin/layout.tsx).
+export const instant = false;
+
 export default async function AdminCategoriesPage({
   searchParams,
 }: {

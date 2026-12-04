@@ -137,16 +137,17 @@ export async function deleteProductAction(formData: FormData) {
   if (!UUID_RE.test(id)) go("/admin/products", "error", "Invalid product.");
   const supabase = await createClient();
 
-  // Remove stored files first (RLS: admin only), then the row (images cascade).
+  // Delete the row first (image rows cascade); remove the stored files only once that
+  // succeeded, so a refused delete never leaves a product without its photos.
   const { data: images } = await supabase
     .from("product_images")
     .select("storage_path")
     .eq("product_id", id);
+  const { error } = await supabase.from("products").delete().eq("id", id);
+  if (error) go(`/admin/products/${id}`, "error", dbMessage(error));
   if (images?.length) {
     await supabase.storage.from("product-images").remove(images.map((i) => i.storage_path));
   }
-  const { error } = await supabase.from("products").delete().eq("id", id);
-  if (error) go(`/admin/products/${id}`, "error", dbMessage(error));
   refreshCatalog();
   go("/admin/products", "saved", "deleted");
 }
@@ -341,4 +342,20 @@ export async function setRefundStatusAction(formData: FormData) {
     );
   }
   go("/admin/orders", "saved", `refund ${status}`);
+}
+
+/** Admin-only internal note on an order (public.order_admin_notes, never visible to customers). */
+export async function saveOrderNoteAction(formData: FormData) {
+  await requireAdmin();
+  const orderId = str(formData, "orderId");
+  const note = str(formData, "note");
+  if (!UUID_RE.test(orderId)) go("/admin/orders", "error", "Invalid order.");
+  const back = `/admin/orders/${orderId}`;
+  if (note.length > 2000) go(back, "error", "The note must be 2000 characters or fewer.");
+  const supabase = await createClient();
+  const { error } = note
+    ? await supabase.from("order_admin_notes").upsert({ order_id: orderId, note }, { onConflict: "order_id" })
+    : await supabase.from("order_admin_notes").delete().eq("order_id", orderId);
+  if (error) go(back, "error", dbMessage(error));
+  go(back, "saved");
 }

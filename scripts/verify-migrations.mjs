@@ -75,7 +75,7 @@ for (const skip of files) {
   console.log(` without ${num(skip)}: ${broke ?? "later migrations still apply (dependency is behavioural, not a SQL error)"}`);
 }
 
-console.log("\n=== 3. Upgrade path from the real project's state (01-05 applied, with data) to 10");
+console.log("\n=== 3. Upgrade path from the real project's state (01-05 applied, with data) to 11");
 const u = await fresh();
 for (const f of files.slice(0, 5)) await apply(u, f);
 await u.exec(fs.readFileSync("supabase/seed.sql", "utf8"));
@@ -96,7 +96,7 @@ const got = {
   publicPolicies: final.policies.filter((p) => p.startsWith("public.")).length,
   storagePolicies: final.policies.filter((p) => p.startsWith("storage.")).length,
 };
-const want = { publicTables: 16, publicFunctions: 19, publicPolicies: 32, storagePolicies: 4 };
+const want = { publicTables: 16, publicFunctions: 20, publicPolicies: 32, storagePolicies: 4 };
 const countsOk = JSON.stringify(got) === JSON.stringify(want);
 console.log(` final object counts: ${JSON.stringify(got)} ${countsOk ? "(as expected)" : "EXPECTED " + JSON.stringify(want)}`);
 if (!countsOk) problems++;
@@ -111,7 +111,7 @@ for (const f of files) {
 
 console.log("\n=== 5. Rollback script for 10");
 const rb = await apply(u, "../rollback/20260101000010_least_privilege_rollback.sql");
-const again = await apply(u, files[9]);
+const again = await apply(u, files.find((f) => num(f) === "10"));
 console.log(` rollback: ${rb ?? "ok"} | re-apply 10: ${again ?? "ok"}`);
 if (rb || again) problems++;
 

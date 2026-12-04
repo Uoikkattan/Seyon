@@ -41,7 +41,6 @@ export const metadata: Metadata = {
   },
   description:
     "SEYON Threadline Designs — Sewing Lab for personalised women's custom stitching, designer blouses, intricate embroidery, and traditional outfits.",
-  alternates: metadataBase ? { canonical: "/" } : undefined,
   openGraph: {
     title: `${siteConfig.brandName} — ${siteConfig.tagline}`,
     description:

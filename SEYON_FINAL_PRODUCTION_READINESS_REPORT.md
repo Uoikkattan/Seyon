@@ -1,216 +1,195 @@
 # SEYON THREADLINE DESIGNS — Final Production Readiness Report
 
-**Audit date:** 4 December 2026 · **Scope:** repository `D:\Seyon` and read-only probes of the real Supabase project (probes dated 4 December)
+**Date:** 4 December 2026 · **Scope:** repository `D:\Seyon`, local test environments, and read-only probes of the real Supabase project.
 
-**Version control (updated after the audit):** the audited code is commit `6373728` on the local branch `seyon-website`. A follow-up commit on the same branch adds the staging checklist, a migration verification script, a `.gitignore` fix and these corrections (see `git log`). The repository has **no remote**: nothing has been pushed.
+## Final decision: **READY FOR GITHUB REVIEW**
 
-## Final decision: **NOT READY TO DEPLOY**
-
-The code builds, passes 325 automated tests, and the defects found in this audit are fixed. But on the real Supabase project **customers cannot place an order or pay**: migrations 06–10 are not applied, payment configuration is absent, the code refuses live payment keys, and registration, login and all signed-in and admin workflows have never been verified there.
+The local release candidate is stable: every reproducible defect found is fixed and the full regression run passes. It is **not ready for production**. On the real Supabase project customers cannot order or pay (migrations 06–11 are not applied and payment configuration is absent), and no signed-in, admin or payment workflow has been verified against a real Supabase or Razorpay environment. A separate staging environment has been prepared on paper but does not exist yet.
 
 Status key: **PASS** verified with evidence · **FIXED** corrected and retested · **FAIL** broken · **BLOCKED** needs external access or approval · **NOT TESTED** no actual verification.
 
-## 1. Architecture
+Test environments, used in this report:
+- **Local DB** — a real PostgreSQL engine on this computer (PGlite, or PostgreSQL 19 for concurrency) with Supabase's `auth` and `storage` parts stubbed. Not Supabase.
+- **Mock** — fake Supabase and Razorpay servers on this computer. Not an integration test.
+- **Real** — the existing Supabase project, read-only (plus two enquiries and one sign-up made on 2 December).
+
+## 1. Branch and commits
+
+| Item | Value |
+|---|---|
+| Branch | `seyon-website` (main line is `master`) |
+| State at the start of this pass | clean tree at `03bb033` |
+| Earlier commits (unchanged) | `75158c7` initial · `6373728` application · `03bb033` staging checklist |
+| This pass | one new commit on top of `03bb033` (`git log`) |
+| Remote | none — **nothing has been pushed or deployed** |
+
+## 2. Architecture (unchanged)
 
 | Layer | Implementation |
 |---|---|
 | Web | Next.js 16.4.6 (App Router, Cache Components), React 19.3, TypeScript, Tailwind 4 |
-| Auth | Supabase Auth via `@supabase/ssr`; `src/proxy.ts` (session refresh, early redirect); `src/lib/auth/dal.ts` (authorization, role read from the database) |
-| Data | Supabase PostgreSQL, migrations `supabase/migrations/…01`–`…10`; RLS on every table; order, stock and payment logic in `SECURITY DEFINER` functions |
+| Auth | Supabase Auth via `@supabase/ssr`; `src/proxy.ts`; `src/lib/auth/dal.ts` (role read from the database) |
+| Data | Supabase PostgreSQL, migrations 01–11; RLS on every table; order, stock and payment logic in `SECURITY DEFINER` functions |
 | Storage | `product-images` bucket (public read, admin write, 5 MB, image types only) |
 | Payments | Razorpay **test mode only**: server actions, HMAC verification, webhook `POST /api/razorpay/webhook` |
-| Routes | Public: `/`, `/about`, `/collections`, `/products/[slug]`, `/custom-stitching`, `/contact`, `/cart`, `/login`, `/register`. Signed in: `/account`, `/checkout`, `/checkout/pay/[orderId]`. Admin: `/admin` (products, categories, orders, enquiries) |
+| Routes | Public: `/`, `/about`, `/collections`, `/products/[slug]`, `/custom-stitching`, `/contact`, `/cart`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/auth/confirm`. Signed in: `/account`, `/account/orders/[id]`, `/checkout`, `/checkout/pay/[orderId]`. Admin: `/admin` (products, categories, orders, order detail, enquiries) |
 
-## 2–3. Features inspected and test status
+## 3. Features inspected
 
-"Local DB" means a real PostgreSQL engine on this computer (PGlite or PostgreSQL 19) with Supabase's `auth` and `storage` parts stubbed. It is **not** Supabase. "Mock" means fake Supabase and Razorpay servers.
-
-### Customer
-| Feature | Status | Evidence |
+| Feature | Local result | Real project |
 |---|---|---|
-| Registration | NOT TESTED (end to end) | On 2 Dec a real sign-up created an unconfirmed user. No confirmation email arrived. |
-| Login / logout / session | BLOCKED on real project | Needs a confirmed account. Redirect behaviour for signed-out visitors: PASS. |
-| Password reset | FAIL (not implemented) | No page or action exists. |
-| Profile and addresses | NOT TESTED in a real browser session | Local DB: ownership rules PASS. |
-| Browsing, product pages, categories | PASS | Production build, crawl of 15 URLs, no broken links. The data shown is the **sample catalogue** (0 products published). |
-| Product images from Storage | NOT TESTED | No images exist. |
-| Search / category filtering | PASS (earlier browser session, sample data) | Sorting is not implemented. |
-| Shopping cart | PASS / FIXED | Persists across pages; hydration mismatch fixed. |
-| Checkout validation and order creation | **FAIL on real project** | `create_customer_order` and related objects do not exist there. Local DB: PASS. Mock browser journey: PASS. |
-| Order history | NOT TESTED on real project | Local DB and mock: PASS. There is no separate order-detail page (only the payment page for pending orders). |
-| Payment and payment status | BLOCKED | No keys, no service-role key, migrations absent. Mock and local DB: PASS. |
-| Reviews and ratings | NOT TESTED (no user interface) | Table and access rules only. |
-| Contact and custom-stitching enquiries | PASS (2 Dec, real project) | Both forms reported success. Reading the rows back needs an admin session. The reference image is **not stored**. |
+| Public pages, navigation, product and category browsing | PASS | PASS with **sample catalogue** (0 products published) |
+| Search and category filtering | PASS (earlier browser session) | NOT TESTED with real products |
+| Sorting | NOT TESTED (not implemented) | — |
+| Cart | PASS | PASS (browser only, sample data) |
+| Registration | PASS (unit, local DB trigger) | NOT TESTED end to end (2 December: user created unconfirmed, no e-mail arrived) |
+| Login, logout, session | PASS (mock, redirects) | BLOCKED (needs a confirmed account) |
+| E-mail confirmation and password reset | FIXED — built; request, new-password and bad-link paths PASS on mock | NOT TESTED (needs SMTP and redirect URLs) |
+| Profile and addresses | PASS (local DB ownership rules; page renders on mock) | NOT TESTED |
+| Checkout and order creation | PASS (local DB, mock) | **FAIL** — database function absent |
+| Order history and order detail | FIXED — detail page added; PASS on mock | NOT TESTED |
+| Payment | PASS (local DB, mock) | BLOCKED |
+| Contact and custom-stitching enquiries | PASS | Submission PASS (2 December). Reference image is **not stored** |
+| Admin: products, categories, images, orders, notes, enquiries | PASS (local DB; pages on mock) | NOT TESTED (no admin account) |
+| Reviews screens, site-settings screen, customer management | NOT TESTED (not implemented) | — |
 
-### Admin
-| Feature | Status | Evidence |
-|---|---|---|
-| Access restriction | PASS (signed out, real config) / PASS (customer, mock and local DB) | Never exercised with a real admin account. |
-| Dashboard, product CRUD, category CRUD, image upload | NOT TESTED on real project | Local DB create, edit, image row, delete: PASS. |
-| Order management and status changes, refunds record | NOT TESTED on real project | Local DB: PASS. |
-| Enquiry management | NOT TESTED on real project | Local DB: PASS. |
-| Customer management, site settings screen, order notes screen | NOT TESTED (not implemented) | |
+## 4–7. Errors found, root causes, fixes
 
-### Phase 8 journeys
-| Step | Local DB | Mock browser | Real project |
-|---|---|---|---|
-| Register and log in | PASS (trigger and role rules) | session stubbed | BLOCKED |
-| Browse, cart | PASS | PASS | PASS (sample data only) |
-| Checkout creates correct order and items | PASS | PASS | **FAIL** |
-| Payment verified server-side | PASS | PASS (stubbed Razorpay window) | BLOCKED |
-| Customer sees order; admin processes; customer sees new status | PASS | partly | NOT TESTED |
-| Customer cannot see another's data | PASS | — | NOT TESTED (anonymous denial: PASS) |
-| Admin product create / edit / image / delete | PASS | — | NOT TESTED |
-
-## 4–5. Database security, RLS and permissions
-
-### Real Supabase project (read-only probes, today)
-| Check | Result |
-|---|---|
-| Migrations 01–05 applied | PASS (objects present) |
-| Migrations 06–10 applied | **FAIL** — `order_stock_reservations`, `razorpay_orders`, `payment_webhook_events` and the order functions are absent |
-| Anonymous reads of `profiles`, `customer_addresses`, `orders`, `order_items`, `payments`, both enquiry tables, `order_admin_notes` | PASS (all denied, 42501) |
-| Anonymous catalogue reads | PASS (4 categories; 0 products, images, reviews, settings) |
-| Storage `product-images` | PASS (readable, empty) |
-| Auth settings | Sign-up enabled, e-mail confirmation required, e-mail provider only |
-| Default privileges, TRUNCATE/TRIGGER/REFERENCES, signed-in and admin policies | **BLOCKED** — cannot be read with the public key. Run `supabase/audit/privileges_readonly.sql`. |
-
-### Intended state after migrations 01–10 (local DB)
-| Table | anon | signed-in customer | admin | Status |
-|---|---|---|---|---|
-| profiles | none | read own; update name and phone only | read all | PASS |
-| customer_addresses | none | full control of own | read all | PASS |
-| categories, products, product_images | read active/published | read | manage | PASS |
-| orders | none | read own | read, change status (guarded) | PASS |
-| order_items, payments, razorpay_orders | none | read own | read | PASS (server writes only) |
-| order_stock_reservations | none | none | read | PASS |
-| order_admin_notes | none | none | manage | PASS |
-| payment_webhook_events | none | none | none (server only) | PASS |
-| reviews | read approved | own, unapproved | moderate | PASS |
-| site_settings | read | read | manage | PASS — never store secrets here |
-| contact_enquiries, custom_stitching_enquiries | insert only | insert | read and manage | PASS |
-
-Also verified locally: RLS on every table, no views or partitioned tables, every `SECURITY DEFINER` function pins `search_path`, no dynamic SQL, no authorization from session settings, only `is_admin()` is callable anonymously (plus trigger functions that cannot be called through the API), role self-promotion blocked, order status transitions guarded, stock restored exactly once.
-
-**Platform boundary:** on Supabase, anything able to run arbitrary SQL inside a request could `SET ROLE service_role`. The protection is that clients can only use the REST API. Never add a function that runs caller-supplied SQL.
-
-## 6–9. Vulnerabilities, errors, root causes and fixes (this audit)
+### This pass
 
 | # | Severity | Problem | Root cause | Fix | Status |
 |---|---|---|---|---|---|
-| 1 | High | Open redirect: `/login?next=%2F%09%2Fevil.example` sent users off-site after sign-in | `safeNextPath` allowed tab and newline, which browsers strip | Reject control characters and backslashes, verify same origin (`lib/auth/safe-next.ts`) | FIXED (unit tests and running server) |
-| 2 | Medium | Script injection through structured data: a product name containing `</script>` ran as HTML | `JSON.stringify` used inside `dangerouslySetInnerHTML` | `serializeJsonLd` escapes `< > &` and line separators | FIXED |
-| 3 | Medium (unconfirmed on real project) | Broad Supabase default privileges would let API roles hold `TRUNCATE`, which RLS does not govern | No explicit revocation | Migration 10, rollback and read-only audit; tested against simulated broad defaults | FIXED in code · **not applied** |
-| 4 | Low | Cart hydration error on every page with items | Late-hydrating subtrees saw the stored cart while the server rendered an empty one | `useCart` serves the server snapshot until its own subtree hydrates | FIXED (no hydration errors; mock checkout re-run) |
-| 5 | Low | Dev error `Date.now()` while prerendering on signed-in pages | Auth client read the clock before the request was marked dynamic | `await connection()` in the server client | FIXED |
-| 6 | Low | Sitemap invented the domain `seyonthreadline.example` and listed sample products | Fallback values | Empty without `NEXT_PUBLIC_SITE_URL`; database products only | FIXED |
-| 7 | Low | `.env.example` could not be committed | `.env*` ignore rule | Added `!.env.example` | FIXED |
-| 8 | Low | No branded 404 or error screen | Files missing | `not-found.tsx`, `error.tsx` | FIXED (404 verified; error screen not triggered in a browser) |
-| 9 | Hardening | No content security or HSTS header; framework banner shown | Config | Narrow CSP, HSTS, banner off | FIXED (headers verified; real Razorpay window not tested with this CSP) |
-| 10 | Doc | Deployment guide implied live keys could be enabled | Inaccurate text | Corrected; backup and pre-launch sections added | FIXED |
+| 1 | High | A customer who forgot a password had no way back in | Not built | Forgot and reset pages, server actions; reset link built only from `NEXT_PUBLIC_SITE_URL`; reply does not reveal whether an account exists | FIXED (unit, mock) |
+| 2 | High | E-mail confirmation links had nowhere to land | No callback route | `/auth/confirm` handles both link styles; safe redirect target; bad links explained | FIXED (bad link verified on running server; real e-mail NOT TESTED) |
+| 3 | Medium | Sign-in, registration and enquiry forms could be flooded; enquiry tables also through the public API | No limits | Per-instance limits in the app; database throttle (**migration 11**) | FIXED (unit, local DB) · migration **not applied** |
+| 4 | Medium | Registration showed the provider's raw error text | Message passed through | Generic messages; clear "confirm your e-mail" message at sign-in | FIXED |
+| 5 | Medium | Deleting a product removed its photos even if the database delete then failed | Wrong order of operations | Delete the row first, then the files | FIXED |
+| 6 | Low | "Set default address" with an unknown id cleared the current default; deleting nothing reported success | Result not checked | Verify ownership first; check affected rows | FIXED |
+| 7 | Low (SEO) | Every page declared the home page as its canonical address | Canonical set in the root layout | Moved to the home page | FIXED |
+| 8 | Gap | No order detail for customers or admins; internal order notes had no screen | Not built | Two detail pages and an admin-only note form | FIXED (mock) |
+| 9 | Low (dev only) | Development errors on every admin page ("data accessed outside Suspense") | Admin pages are rendered per request behind sign-in but were validated for instant navigation | Documented opt-out `instant = false` on the admin layout and pages; loading state added | FIXED (dev log: 0 errors over 16 requests) |
+| 10 | Low | Test runs printed Node module-type warnings | Test resolver did not declare TypeScript files as modules | Declared in `scripts/test-resolve-hooks.mjs` (the warning's cause, not suppression) | FIXED |
+| 11 | Tooling | No safe template for staging settings | — | `.env.staging.example` (empty values) | FIXED |
 
-Earlier phases (already fixed and still covered by tests): spoofable service-role check in order cancellation, customers able to read internal notes, missing API grants, paid-order cancellation without refund flag.
+### Earlier passes (committed, still covered by tests)
 
-Other checks: SQL injection (query builder and parameterised functions) PASS by review · CSRF (Next.js server-action origin check) PASS by design, not separately attacked · IDOR PASS in local DB tests · secrets in browser bundle PASS · hardcoded keys outside test fixtures: none · logs contain no secrets PASS by review and tests · upload restrictions PASS at bucket level locally.
+Open redirect after sign-in; script injection through product structured data; spoofable service check in order cancellation; internal notes readable by customers; missing database grants; paid-order cancellation without a refund flag; broad default database privileges (migration 10, **not applied** remotely); cart hydration error; invented sitemap domain; database dumps not ignored by git; missing 404/error screens and security headers.
 
-## 10–11. Tests and build (actual results, final run)
+## 6. Files changed in this pass
 
-| Command / check | Result |
+**New:** `supabase/migrations/20260101000011_enquiry_throttle.sql`, `src/lib/rate-limit.ts`, `src/lib/request-limits.ts`, `src/app/auth/confirm/route.ts`, `src/app/forgot-password/page.tsx`, `src/app/reset-password/page.tsx`, `src/components/auth/PasswordForms.tsx`, `src/components/orders/OrderDetails.tsx`, `src/app/account/orders/[id]/page.tsx`, `src/app/admin/orders/[id]/page.tsx`, `src/app/admin/loading.tsx`, `.env.staging.example`, `src/lib/__tests__/checkout-sql.test.ts`, `src/lib/__tests__/release-hardening.test.ts`.
+
+**Modified:** `src/lib/auth/actions.ts`, `src/components/auth/AuthForm.tsx`, `src/app/login/page.tsx`, `src/proxy.ts`, `src/app/robots.ts`, `src/app/layout.tsx`, `src/app/page.tsx`, `src/app/enquiries/actions.ts`, `src/app/account/actions.ts`, `src/app/account/page.tsx`, `src/app/admin/actions.ts`, admin layout and pages, `scripts/verify-migrations.mjs`, `scripts/realpg-concurrency.mjs`, `scripts/test-resolve-hooks.mjs`, `.gitignore`, `docs/DEPLOYMENT.md`, `docs/SECURITY.md`, `docs/STAGING_CHECKLIST.md`, this report.
+
+## 8–9. Tests executed and actual results (final run)
+
+| Check | Result |
 |---|---|
-| `npm test` | **325 passed, 0 failed, 0 skipped** |
-| Composition | 27 earlier regression · 43 mock service · 24 payment logic · 19 + 24 + 134 + 10 local-DB (payments, lifecycle, authorization matrix, privileges and journeys) · 20 + 15 static security · 9 hardening |
+| `npm test` | **367 passed, 0 failed, 0 skipped** (325 earlier + 42 new) |
 | `npm run lint` | PASS |
 | `npx tsc --noEmit` | PASS |
-| `npm run build` | PASS (34 pages generated) |
-| `npm audit` / `npm ls` | 0 vulnerabilities / tree valid |
-| `node scripts/realpg-concurrency.mjs` (real local PostgreSQL, concurrent connections, migrations 01–10) | 48 passed, 0 failed |
-| Production server crawl | 15 URLs, no broken links; protected routes redirect; webhook returns 503 unconfigured and 405 on GET |
-| Accessibility basics and mobile (10 public pages at 375 px and 1280 px) | PASS: no horizontal overflow, one `h1`, labelled controls, alt text, no duplicate ids. This is **not** a full WCAG or screen-reader audit. |
-| Server log during production crawl | no errors |
-| Bundle and source secret scan | PASS |
-| Backup and restore | **NOT TESTED** (no `pg_dump` available; procedure documented only) |
-| Real Razorpay payment, webhook delivery | NOT TESTED |
-| HTTPS, domain, hosting configuration | NOT TESTED |
+| `npm run build` | PASS (39 pages) |
+| `npm audit` | 0 vulnerabilities. `npm ls` reports two extraneous optional packages in local `node_modules`; package files are unchanged |
+| `node scripts/verify-migrations.mjs` | PASS, 0 problems (Local DB) |
+| `node scripts/realpg-concurrency.mjs` (migrations 01–11, concurrent connections) | **50 passed, 0 failed** (Local DB) |
+| Production server crawl (real public configuration) | 15 URLs, no broken links; protected routes redirect; unknown page 404; webhook 503 unconfigured and 405 on GET; unsafe `next=` values rejected; no server errors |
+| Public pages at 375, 768, 1280, 1440 px (13 pages, 52 checks) | PASS: no horizontal overflow, one `h1`, labelled controls, alt text, no failed resources |
+| Signed-in, admin and cart pages at the same four widths (mock data) | PASS: no overflow, one visible `h1`, labelled controls. Lists held little or no data |
+| Mock browser journey: password reset, customer order detail, another order id (404), admin note | PASS |
+| Secret scan of all files in git history | PASS: only three fake keys inside test fixtures |
+| Backup and restore | **NOT TESTED** (no `pg_dump` here) |
+| Real Razorpay payment or webhook; real e-mail; HTTPS and hosting | **NOT TESTED** |
 
-## 12. Remaining issues
+No test was removed, skipped or weakened, and no lint or type rule was disabled.
 
-### Critical (block launch)
-1. Migrations 06–10 are not applied to the real project, so ordering does not work.
-2. `SUPABASE_SERVICE_ROLE_KEY` and all four Razorpay variables are absent.
-3. Live payments are impossible by design: `rzp_live_` keys are rejected and there is no enable switch. Taking real money needs a reviewed code change after test-mode verification.
+## 10. Database verification
 
-### High
-4. Signed-in customer and admin workflows have never been verified on real Supabase.
-5. E-mail delivery: confirmation is required and the built-in mailer did not deliver and hit its rate limit. Custom SMTP is needed.
-6. No password reset.
-7. The storefront shows **sample placeholder designs** because no products are published; photography, contact details and WhatsApp number are not configured.
-8. The code is committed **only on this computer** (branch `seyon-website`, no remote), so there is no off-machine copy and no source for a hosting platform to deploy from.
-9. No tested backup or restore.
+### Local DB (migrations 01–11)
+PASS: applies in order; 16 tables, 20 functions, 32 public and 4 storage policies, no table without RLS; upgrade from the real project's state (01–05 with data) preserves rows; 01–03 refuse a second run and change nothing, 04–11 are re-runnable; rollback of 10 works.
 
-### Medium
-10. No rate limiting on enquiry forms, sign-in (beyond Supabase) or the webhook.
-11. Unpaid orders hold stock until expiry is scheduled (not enabled).
-12. No auth callback route: confirming e-mail leaves the customer signed out.
-13. `NEXT_PUBLIC_SITE_URL` unset (empty sitemap).
-14. Custom-stitching reference image is not stored.
-15. No screens for reviews, customer management, site settings or order notes; refunds are manual.
-
-### Low
-16. Unknown product slugs return a "soft" 404 (status 200 with the 404 page).
-17. Test data remains on the real project: two `[TEST]` enquiries and one unconfirmed test user.
-18. Cancelling a paid order restores stock automatically; check physically used materials by hand.
-19. Development-only note from Next's instant-navigation validator when a non-admin is redirected from `/admin`.
-
-## 13. Required manual actions (in order)
-
-1. Create a private remote repository and push `seyon-website` (done locally: committed; not pushed).
-2. Create a **separate staging** Supabase project and follow `docs/STAGING_CHECKLIST.md` (migrations 01–10, `seed.sql`, verification queries, acceptance tests).
-3. Put staging values and Razorpay **test** keys in `.env.local` yourself; configure the webhook (see `docs/PAYMENTS.md`).
-4. Set up custom SMTP and the Auth URL settings.
-5. Create a test customer and a dedicated test admin; run the Phase 8 journeys, including upload, refund recording and cross-customer checks.
-6. Take a backup and rehearse a restore (`docs/DEPLOYMENT.md` §6).
-7. Decide on password reset, rate limiting and expiry scheduling.
-8. Only then: back up production, apply 06–10, publish real products, remove test data, and make the reviewed live-payment change.
-
-## 14. Deployment configuration checklist
-
-See `docs/DEPLOYMENT.md` §2 (variables) and §7 (pre-launch checklist).
-
-| Item | Status |
+### Real project (read-only, this pass)
+| Check | Result |
 |---|---|
-| Supabase URL and publishable key locally | PASS |
-| Service-role key, Razorpay variables | BLOCKED (absent) |
-| Site URL, WhatsApp number | BLOCKED (absent) |
-| Auth redirect URLs, SMTP | NOT TESTED |
-| CORS / allowed origins | NOT TESTED on a host (server actions are same-origin; no custom CORS) |
-| Storage bucket and policies | PASS present on real project; policies for signed-in roles NOT TESTED there |
-| Error pages | FIXED |
+| Migrations 01–05 | PASS (objects present) |
+| Migrations 06–11 | **FAIL** — order, payment tables and functions absent. Not applied, by instruction |
+| Anonymous access to private tables | PASS (all denied, 42501) |
+| Anonymous catalogue | 4 categories; 0 products, images, reviews, settings |
+| Storage bucket | readable, empty |
+| Auth settings | sign-up on, e-mail confirmation required, e-mail only |
+| Signed-in and admin policies, default privileges | **BLOCKED** (needs the SQL editor: `supabase/audit/privileges_readonly.sql`) |
 
-## 15. Changes in this audit
+## 11. Security findings
 
-**New:** `supabase/migrations/20260101000010_least_privilege.sql` (not applied), `supabase/rollback/…10…rollback.sql`, `supabase/audit/privileges_readonly.sql`, `src/lib/auth/safe-next.ts`, `src/lib/json-ld.ts`, `src/app/not-found.tsx`, `src/app/error.tsx`, `src/lib/__tests__/production-hardening.test.ts`, `src/lib/__tests__/production-privileges-sql.test.ts`, this report.
+- PASS (local): RLS on every table; customers isolated from each other's profiles, addresses, orders and payments; role self-promotion blocked; order status transitions guarded; every `SECURITY DEFINER` function pins `search_path`; no secrets in the browser bundle or git history.
+- PASS by review and design, not separately attacked: SQL injection, CSRF (Next.js server-action origin check).
+- Limitation: application rate limits are per server instance and trust the forwarded address header. Add host-level limiting. The database throttle has a global ceiling, so a determined flood can temporarily block honest enquiries.
+- Platform boundary: anything able to run arbitrary SQL inside a request could assume the service role. Never add a function that runs caller-supplied SQL.
+- The Content-Security-Policy is deliberately narrow and has not been exercised with the real Razorpay window.
 
-**Modified:** `src/lib/auth/dal.ts`, `src/lib/supabase/server.ts`, `src/context/CartContext.tsx`, `src/components/checkout/CheckoutClient.tsx`, `src/app/page.tsx`, `src/app/products/[slug]/page.tsx`, `src/app/sitemap.ts`, `next.config.ts`, `.gitignore`, `docs/DEPLOYMENT.md`, `docs/SECURITY.md`, `scripts/realpg-concurrency.mjs`.
+## 12. Checkout
 
-**Migration 10, why and impact:** removes `TRUNCATE`, `REFERENCES`, `TRIGGER` and unused privileges from API roles and stops new objects being exposed automatically. No application operation depends on what it removes (customer and admin journeys pass after it under simulated broad defaults). Reversible with the rollback file. Future migrations must grant explicitly.
+Local DB: the server computes prices from the database (a manipulated browser price has no effect), rejects empty, unpublished, out-of-stock and invalid lines without side effects, creates one order per idempotency key even under 25 simultaneous submissions, and sells exactly the available stock to 30 competing buyers. Mock journey: PASS. **Real project: FAIL** until migrations 06–11 are applied.
 
-**Safety:** no production data was modified or deleted, nothing was deployed, no payment or refund was made, `.env.local` was not changed, and no secret values were printed.
+## 13. Razorpay
 
-## Is SEYON ready for production deployment?
+Local DB and mock: signature and webhook verification, amount checks, duplicate and out-of-order events, cancellation races and refund flags PASS. `rzp_live_` keys are rejected; there is no switch to enable live payments. Real test-mode payment and webhook delivery: **BLOCKED / NOT TESTED**. Refunds are recorded manually. Unpaid orders hold stock until the expiry function is scheduled (not scheduled).
 
-**No — NOT READY TO DEPLOY.** It is ready for the next step: a verification run on a separate staging project.
+## 14. Admin
 
----
+Signed-out and customer access refused (running server and mock). Product, category, image, order and enquiry rules PASS on Local DB; pages render on mock. **Never exercised with a real admin account**; real image upload NOT TESTED.
 
-## Addendum: follow-up after commit 6373728
+## 15. Customer verification
 
-| Item | Result |
+Real registration, e-mail confirmation, login, password reset, profile, address, order and isolation checks are **NOT TESTED / BLOCKED**. The acceptance steps are in `docs/STAGING_CHECKLIST.md` §6.
+
+## 16. Performance and accessibility
+
+Basic checks PASS (headings, labels, alt text, overflow at four widths, visible keyboard focus; no low-contrast text found on public pages). Local lab timings on public pages: first byte about 50–320 ms, DOMContentLoaded about 80–610 ms. This is **not** a Lighthouse, field-performance, screen-reader or full WCAG audit. Real product photography will change the performance picture.
+
+## 17. Remaining issues
+
+**Blocking launch**
+1. Migrations 06–11 not applied to the real project.
+2. Service-role key and Razorpay variables absent; site URL and WhatsApp number not set.
+3. Live payments impossible by design; enabling them needs a reviewed code change after staging passes.
+
+**High**
+4. No signed-in, admin or payment workflow verified on real infrastructure.
+5. E-mail delivery needs custom SMTP.
+6. Storefront shows sample placeholder designs; real photography and contact details are missing.
+7. Code exists only on this computer until pushed.
+8. No rehearsed backup or restore.
+
+**Medium / low**
+9. Expiry of unpaid orders not scheduled.
+10. Custom-stitching reference image not stored.
+11. No screens for reviews, customer management or site settings; no sorting.
+12. Unknown product addresses show the not-found page with status 200.
+13. Test data remains on the real project (two `[TEST]` enquiries, one unconfirmed test user), kept at your request.
+14. Cancelling a paid order restores stock automatically; check physically used materials by hand.
+
+## 18. Blocked external requirements (yours to provide)
+
+A GitHub repository · a separate staging Supabase project · custom SMTP · Razorpay test keys and webhook secret · a public HTTPS staging address · test customer and admin accounts · business content (products, photos, contacts) · approval before any change to the existing Supabase project.
+
+## 19. Deployment checklist
+
+1. Review and push `seyon-website` to a private repository.
+2. Create staging and follow `docs/STAGING_CHECKLIST.md` (copy `.env.staging.example` to `.env.development.local`; migrations 01–11; seed; auth URLs; SMTP; webhook; accounts).
+3. Pass every acceptance test in its §6.
+4. Rehearse backup and restore (`docs/DEPLOYMENT.md` §6).
+5. Add host-level rate limiting and decide on expiry scheduling.
+6. With approval: back up production, apply 06–11, publish real products, remove test data.
+7. Make the reviewed live-payment change, then complete `docs/DEPLOYMENT.md` §7.
+
+## 20. Final readiness decision
+
+| Question | Answer |
 |---|---|
-| Changes found after `6373728` before this follow-up | none (clean tree, no stashes) |
-| Secret scan of every blob in all commits | PASS: no findings outside three fake test-fixture keys |
-| `.gitignore` | FIXED: database dumps and credential files were **not** ignored, although the deployment guide produces `seyon.dump` |
-| Migrations 01-10 order, schema changes, re-runs, upgrade from 01-05 with data, rollback of 10 | PASS on in-memory PostgreSQL (`scripts/verify-migrations.mjs`); not run on Supabase |
-| Re-run safety | 01-03 refuse a second run and change nothing; 04-10 are safe to re-run |
-| Staging checklist | `docs/STAGING_CHECKLIST.md` |
+| Ready for your review and GitHub push? | **Yes** |
+| Ready to start staging verification? | Code and instructions are ready; the staging services do not exist yet (**BLOCKED**) |
+| Ready for production? | **No** |
 
-The final decision is unchanged: **NOT READY TO DEPLOY** until the staging acceptance tests have passed on a real staging project.
+**Decision: READY FOR GITHUB REVIEW.**
+
+**Safety record:** the existing Supabase project was only read; nothing was deployed or pushed; no payment or refund was made; `.env.local` was not changed; no secret values were printed; earlier commits were not altered.

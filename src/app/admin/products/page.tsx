@@ -15,6 +15,9 @@ interface Row {
   categories: { name: string } | null;
 }
 
+// Signed-in admin page, rendered per request (see admin/layout.tsx).
+export const instant = false;
+
 export default async function AdminProductsPage({
   searchParams,
 }: {

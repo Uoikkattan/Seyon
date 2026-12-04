@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireAdmin } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { setRefundStatusAction, updateOrderStatusAction } from "@/app/admin/actions";
@@ -15,6 +16,9 @@ interface OrderRow {
   profiles: { full_name: string | null } | null;
   order_items: { product_name: string; quantity: number; size: string | null; color: string | null }[];
 }
+
+// Signed-in admin page, rendered per request (see admin/layout.tsx).
+export const instant = false;
 
 export default async function AdminOrdersPage({
   searchParams,
@@ -82,7 +86,11 @@ export default async function AdminOrdersPage({
             <li key={o.id} className="border border-beige bg-white p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="font-serif text-xl text-charcoal">{o.order_number}</p>
+                  <p className="font-serif text-xl text-charcoal">
+                    <Link href={`/admin/orders/${o.id}`} className="underline-offset-4 hover:text-wine hover:underline">
+                      {o.order_number}
+                    </Link>
+                  </p>
                   <p className="text-xs text-charcoal-muted">
                     {o.profiles?.full_name || "Customer"} · {formatDate(o.created_at)}
                     {o.contact_phone ? ` · ${o.contact_phone}` : ""}

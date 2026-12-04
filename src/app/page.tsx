@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { HeroSection } from "@/components/home/HeroSection";
 import {
   AboutAndWhyChooseSection,
@@ -13,6 +14,10 @@ import {
 import { getCatalog } from "@/lib/catalog-source";
 import { siteConfig } from "@/lib/site-config";
 import { serializeJsonLd } from "@/lib/json-ld";
+
+export const metadata: Metadata = {
+  alternates: siteConfig.siteUrl ? { canonical: "/" } : undefined,
+};
 
 export default async function HomePage() {
   const { products, categories, source } = await getCatalog();

@@ -78,7 +78,9 @@ async function AccountContent({
             {(orders ?? []).map((o) => (
               <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div>
-                  <span className="font-medium text-charcoal">{o.order_number}</span>
+                  <Link href={`/account/orders/${o.id}`} className="font-medium text-charcoal underline underline-offset-4 hover:text-wine">
+                    {o.order_number}
+                  </Link>
                   <span className="ml-3 text-charcoal-muted">
                     {statusLabel(o.status)} · {formatDate(o.created_at)}
                   </span>

@@ -3,6 +3,9 @@ import { requireAdmin } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/admin/ui";
 
+// Signed-in admin page, rendered per request (see admin/layout.tsx).
+export const instant = false;
+
 export default async function AdminOverviewPage() {
   await requireAdmin();
   const supabase = await createClient();
