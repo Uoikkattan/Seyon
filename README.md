@@ -54,6 +54,7 @@ node scripts/verify-migrations.mjs
 | Payments and testing them | `docs/PAYMENTS.md` |
 | Deployment, backup and recovery | `docs/DEPLOYMENT.md`, `docs/PRODUCTION_DEPLOYMENT_CHECKLIST.md` |
 | Security design | `docs/SECURITY.md` |
+| Instagram / Meta product catalogue | `docs/META_CATALOG.md` |
 | Test results | `docs/TESTING_REPORT.md` |
 
 ## Before launch

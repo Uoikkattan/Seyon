@@ -11,10 +11,10 @@ Environments:
 
 | Check | Result |
 |---|---|
-| `npm test` | PASS — 405 passed, 0 failed, 0 skipped (367 before the feature pass; 5 policy-page tests added last) |
+| `npm test` | PASS — 412 passed, 0 failed, 0 skipped (367 before the feature pass; policy-page and Meta feed tests added last) |
 | `npm run lint` | PASS |
 | `npx tsc --noEmit` | PASS |
-| `npm run build` | PASS — 49 pages generated, with the staging public settings |
+| `npm run build` | PASS — 50 pages generated, with the staging public settings |
 | `npm audit` (production and full) | PASS — 0 vulnerabilities |
 | `node scripts/verify-migrations.mjs` | PASS — 0 problems: 01–14 apply in order; 19 tables, 35 functions, 35 public and 6 storage policies; upgrade from 01–05 with rows preserves them; rollbacks of 10, 12, 13, 14 and re-apply |
 | `node scripts/realpg-concurrency.mjs` | PASS — 55 passed, 0 failed (includes concurrent e-mail claiming, 8 overlapping expiry runs, concurrent reviews) |
