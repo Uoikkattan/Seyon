@@ -41,7 +41,7 @@ export function FloatingWhatsAppButton() {
       >
         {icon}
         <span className="hidden text-[11px] font-medium uppercase tracking-[0.18em] sm:inline">
-          WhatsApp Lab
+          WhatsApp
         </span>
       </a>
     );
@@ -95,12 +95,12 @@ export function FloatingWhatsAppButton() {
         type="button"
         onClick={() => setInfoOpen((prev) => !prev)}
         aria-expanded={infoOpen}
-        aria-label="WhatsApp Sewing Lab enquiry"
+        aria-label="WhatsApp enquiry"
         className="inline-flex items-center gap-2.5 rounded-full border border-beige/35 bg-wine px-4 py-3 text-ivory shadow-[0_14px_34px_-12px_rgba(36,32,32,0.55)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-wine-deep focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-wine sm:px-5 cursor-pointer"
       >
         {icon}
         <span className="hidden text-[11px] font-medium uppercase tracking-[0.18em] sm:inline">
-          WhatsApp Lab
+          WhatsApp
         </span>
       </button>
     </div>

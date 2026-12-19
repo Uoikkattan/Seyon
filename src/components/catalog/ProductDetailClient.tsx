@@ -117,7 +117,7 @@ export function ProductDetailClient({
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14">
           {/* Left: Product Image Gallery */}
           <div className="lg:col-span-6 space-y-4">
-            <div className="border border-beige bg-white p-3 sm:p-4">
+            <div className="border border-gold/40 bg-white p-3 shadow-[0_20px_60px_-45px_rgba(55,31,40,.55)] sm:p-4">
               <EditorialVisual
                 src={activeImage?.url}
                 alt={activeImage?.alt || product.name}
@@ -160,12 +160,12 @@ export function ProductDetailClient({
           </div>
 
           {/* Right: Product Specifications & Controls */}
-          <div className="lg:col-span-6 space-y-6">
+          <div className="lg:col-span-6 space-y-6 lg:pt-4">
             <div className="space-y-3 border-b border-beige pb-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Link
                   href={`/collections?category=${product.categorySlug}`}
-                  className="text-[11px] font-medium uppercase tracking-[0.24em] text-wine hover:underline"
+                  className="editorial-label hover:text-wine"
                 >
                   {product.categoryName}
                 </Link>
@@ -176,7 +176,7 @@ export function ProductDetailClient({
                 )}
               </div>
 
-              <h1 className="font-serif text-3xl text-charcoal sm:text-4xl lg:text-[2.65rem] leading-tight">
+              <h1 className="font-serif text-4xl font-normal leading-[.95] tracking-[-0.025em] text-charcoal sm:text-5xl lg:text-[4.25rem]">
                 {product.name}
               </h1>
 
@@ -188,7 +188,7 @@ export function ProductDetailClient({
                 </span>
               </div>
 
-              <p className="flex flex-wrap items-baseline gap-3 pt-2 font-serif text-2xl text-wine">
+              <p className="flex flex-wrap items-baseline gap-3 pt-2 font-sans text-2xl font-semibold tracking-[-0.02em] text-wine">
                 <span>{formatProductPrice(product)}</span>
                 {discount && (
                   <>

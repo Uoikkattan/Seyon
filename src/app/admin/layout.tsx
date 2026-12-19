@@ -72,7 +72,7 @@ async function AdminShell({ children }: { children: ReactNode }) {
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="bg-ivory">
+    <div className="min-h-[70vh] bg-[#f1eadf]">
       <Suspense fallback={<p className="px-6 py-20 text-sm text-charcoal-muted">Loading admin…</p>}>
         <AdminShell>{children}</AdminShell>
       </Suspense>

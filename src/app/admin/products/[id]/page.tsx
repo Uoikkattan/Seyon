@@ -40,7 +40,11 @@ export default async function EditProductPage({
     <>
       <PageHeader eyebrow="Catalogue" title={product.name} />
       <Flash saved={saved} error={error} />
-      <ProductForm values={{ ...product, id }} categories={categories ?? []} />
+      <ProductForm
+        values={{ ...product, id }}
+        categories={categories ?? []}
+        photoEvidence={(images ?? []).map((image) => image.alt_text).filter(Boolean)}
+      />
 
       <ProductImageManager
         productId={id}

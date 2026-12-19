@@ -22,7 +22,7 @@ export function AnnouncementBar() {
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2 text-[11px] sm:px-6 lg:px-8 sm:text-xs">
         <div className="hidden md:flex items-center gap-2 text-beige/85 tracking-[0.18em] uppercase">
           <span className="inline-block h-1 w-1 rounded-full bg-beige/70" />
-          <span>Sewing Lab</span>
+          <span>SEYON</span>
         </div>
 
         <p className="flex-1 text-center font-sans tracking-[0.14em] uppercase text-ivory/95 truncate">

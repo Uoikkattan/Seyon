@@ -56,3 +56,20 @@ export async function requireAdmin(): Promise<SessionUser> {
   if (user.role !== "admin") redirect("/account?notice=not-authorised");
   return user;
 }
+
+/** Fail-closed Owner Studio gate layered on top of the database admin role. */
+export async function requireOwner(): Promise<SessionUser> {
+  const user = await requireUser("/owner/products");
+  // Intentionally fail closed until the final two-email allowlist is supplied.
+  // This is server-only configuration; no role, id, cookie, or client value is trusted.
+  const ownerEmails = (process.env.SEYON_OWNER_EMAILS ?? "")
+    .split(",")
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean);
+  const validAllowlist = ownerEmails.length === 2 &&
+    new Set(ownerEmails).size === 2 &&
+    ownerEmails.every((email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email));
+  const matches = validAllowlist && ownerEmails.includes(user.email.toLowerCase());
+  if (user.role !== "admin" || !matches) redirect("/account?notice=not-authorised");
+  return user;
+}

@@ -11,12 +11,13 @@ export function ProductCard({ product }: ProductCardProps) {
   const discount = productDiscount(product);
 
   return (
-    <article className="group flex flex-col border border-beige bg-white transition-all duration-300 hover:border-wine/40 hover:shadow-[0_18px_42px_-26px_rgba(36,32,32,0.22)]">
+    <article className="group editorial-hover flex h-full min-w-0 flex-col border border-beige bg-white">
       <Link
         href={`/products/${product.slug}`}
-        className="block overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine"
+        className="block shrink-0 overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine"
+        aria-label={`View ${product.name}`}
       >
-        <div className="relative overflow-hidden">
+        <div className="relative isolate overflow-hidden">
           <EditorialVisual
             src={primaryImage?.url}
             alt={primaryImage?.alt || product.name}
@@ -35,14 +36,17 @@ export function ProductCard({ product }: ProductCardProps) {
           </div>
         </div>
 
-        <div className="flex flex-1 flex-col justify-between gap-4 p-5">
+      </Link>
+
+      <div className="flex min-w-0 flex-1 flex-col justify-between gap-4 p-5">
+        <Link href={`/products/${product.slug}`} className="block min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine">
           <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2 text-[10px] font-medium uppercase tracking-[0.22em] text-wine">
+            <div className="flex items-center justify-between gap-2 text-[10px] font-medium uppercase tracking-[0.18em] text-gold">
               <span>{product.categoryName}</span>
               <span className="text-charcoal-muted">{product.referenceCode}</span>
             </div>
 
-            <h3 className="font-serif text-2xl leading-snug text-charcoal transition-colors group-hover:text-wine">
+            <h3 className="break-words font-serif text-2xl font-medium leading-[1.05] tracking-[-0.02em] text-charcoal transition-colors group-hover:text-wine sm:text-[1.75rem]">
               {product.name}
             </h3>
 
@@ -50,9 +54,10 @@ export function ProductCard({ product }: ProductCardProps) {
               {product.shortDescription}
             </p>
           </div>
+        </Link>
 
-          <div className="flex items-center justify-between gap-3 border-t border-beige/80 pt-3.5">
-            <span className="text-xs font-medium text-charcoal">
+        <div className="flex min-w-0 items-center justify-between gap-3 border-t border-beige/80 pt-3.5">
+            <span className="text-xs font-semibold tracking-[-0.01em] text-charcoal">
               {formatProductPrice(product)}
               {discount && (
                 <>
@@ -73,9 +78,8 @@ export function ProductCard({ product }: ProductCardProps) {
                 />
               ))}
             </div>
-          </div>
         </div>
-      </Link>
+      </div>
     </article>
   );
 }

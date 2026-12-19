@@ -27,7 +27,7 @@ export function AuthForm({
   const isLogin = mode === "login";
 
   return (
-    <form action={action} className="space-y-5 border border-beige bg-white p-6 sm:p-8" noValidate>
+    <form action={action} className="luxury-panel space-y-5 p-6 sm:p-8" noValidate>
       {isLogin && next ? <input type="hidden" name="next" value={next} /> : null}
 
       {!isLogin && (

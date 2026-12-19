@@ -19,13 +19,13 @@ export async function Footer() {
   ].filter((s) => s.href);
 
   return (
-    <footer className="border-t border-beige bg-charcoal text-ivory">
+    <footer className="border-t border-gold/40 bg-charcoal text-ivory">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
         <div className="grid grid-cols-1 gap-12 md:grid-cols-2 lg:grid-cols-12 lg:gap-10">
           {/* Brand Column */}
           <div className="lg:col-span-4 space-y-5">
             <SeyonLogo variant="light" size="md" href="/" logoSrc={logoUrl(settings.logoPath)} name={settings.storeName} />
-            <p className="font-serif italic text-xl text-beige">
+            <p className="font-serif italic text-2xl text-gold-soft">
               &ldquo;{settings.tagline}&rdquo;
             </p>
             <p className="max-w-sm text-sm leading-relaxed text-ivory/75">

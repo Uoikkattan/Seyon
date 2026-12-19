@@ -45,12 +45,12 @@ async function CheckoutContent() {
 
 export default function CheckoutPage() {
   return (
-    <div className="bg-ivory py-12 sm:py-16">
+    <div className="bg-ivory py-12 sm:py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-wine">
+        <p className="editorial-label">
           SEYON Checkout
         </p>
-        <h1 className="mb-8 mt-3 font-serif text-4xl text-charcoal">
+        <h1 className="mb-10 mt-3 font-serif text-5xl leading-none text-charcoal sm:text-6xl">
           Delivery &amp; Order Review
         </h1>
         <Suspense

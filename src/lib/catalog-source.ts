@@ -183,7 +183,7 @@ export async function getCatalog(): Promise<Catalog> {
     ]);
 
     if (catRes.error || prodRes.error || !prodRes.data) {
-      console.error("[catalog] Supabase read failed");
+      console.warn("[catalog] Supabase read failed; using the configured catalogue fallback");
       return fallback(null);
     }
     const products = prodRes.data
@@ -201,7 +201,7 @@ export async function getCatalog(): Promise<Catalog> {
     if (products.length === 0) return fallback(categories);
     return { products, categories, source: "database" };
   } catch (error) {
-    console.error("[catalog] Supabase error", error);
+    console.warn("[catalog] Supabase error; using the configured catalogue fallback", error instanceof Error ? error.message : "unknown error");
     return fallback(null);
   }
 }

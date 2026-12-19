@@ -28,9 +28,16 @@ const EXT: Record<string, string> = {
 export function ProductImageManager({
   productId,
   images,
+  actions = { deleteProductImageAction, makePrimaryImageAction, moveImageAction, registerProductImageAction },
 }: {
   productId: string;
   images: ManagedImage[];
+  actions?: {
+    deleteProductImageAction: typeof deleteProductImageAction;
+    makePrimaryImageAction: typeof makePrimaryImageAction;
+    moveImageAction: typeof moveImageAction;
+    registerProductImageAction: typeof registerProductImageAction;
+  };
 }) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -56,7 +63,7 @@ export function ProductImageManager({
         .upload(path, file, { contentType: file.type, upsert: false });
       if (error) { problems.push(`${file.name}: upload refused (${error.message})`); continue; }
 
-      const res = await registerProductImageAction(productId, path, file.name.replace(/\.[^.]+$/, ""));
+      const res = await actions.registerProductImageAction(productId, path, file.name.replace(/\.[^.]+$/, ""));
       if (!res.ok) { problems.push(`${file.name}: ${res.error}`); continue; }
       uploaded++;
     }
@@ -109,7 +116,7 @@ export function ProductImageManager({
                 {i === 0 ? (
                   <span className="text-[10px] uppercase tracking-[0.18em] text-wine">Primary</span>
                 ) : (
-                  <form action={makePrimaryImageAction}>
+                  <form action={actions.makePrimaryImageAction}>
                     <input type="hidden" name="id" value={img.id} />
                     <input type="hidden" name="productId" value={productId} />
                     <button type="submit" className={ghostBtn}>Make primary</button>
@@ -117,7 +124,7 @@ export function ProductImageManager({
                 )}
                 {(["up", "down"] as const).map((direction) =>
                   (direction === "up" ? i > 0 : i < images.length - 1) ? (
-                    <form key={direction} action={moveImageAction}>
+                    <form key={direction} action={actions.moveImageAction}>
                       <input type="hidden" name="id" value={img.id} />
                       <input type="hidden" name="productId" value={productId} />
                       <input type="hidden" name="direction" value={direction} />
@@ -127,7 +134,7 @@ export function ProductImageManager({
                     </form>
                   ) : null
                 )}
-                <form action={deleteProductImageAction}>
+                <form action={actions.deleteProductImageAction}>
                   <input type="hidden" name="id" value={img.id} />
                   <input type="hidden" name="productId" value={productId} />
                   <button type="submit" className={dangerBtn}>Remove</button>

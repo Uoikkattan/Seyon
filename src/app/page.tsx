@@ -10,6 +10,7 @@ import {
   FeaturedProductGallerySection,
   LatestDesignsSection,
   PopularCategoriesSection,
+  StyleStudioPromoSection,
 } from "@/components/home/HomeSections";
 import { PromotionBanner } from "@/components/home/PromotionBanner";
 import { getCatalog } from "@/lib/catalog-source";
@@ -46,6 +47,7 @@ export default async function HomePage() {
       <HeroSection />
       <PromotionBanner settings={settings} />
       <BrandIntroductionSection />
+      <StyleStudioPromoSection />
       <FeaturedCollectionsSection catalogCategories={categories} />
       {showProducts && <LatestDesignsSection sampleProducts={products} isSample={isSample} />}
       <PopularCategoriesSection

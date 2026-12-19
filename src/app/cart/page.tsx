@@ -196,7 +196,7 @@ export default function CartPage() {
 
   return (
     <div className="bg-ivory">
-      <section className="border-b border-beige bg-ivory-soft py-12 sm:py-14">
+      <section className="border-b border-beige bg-ivory-soft py-14 sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-wine">
             Shopping Bag
@@ -432,7 +432,7 @@ export default function CartPage() {
 
                 {/* Order Summary Column */}
                 <aside className="lg:col-span-4">
-                  <div className="sticky top-28 border border-beige bg-ivory-soft p-6 space-y-5">
+                  <div className="luxury-panel sticky top-28 space-y-5 p-6">
                     <h2 className="font-serif text-2xl text-charcoal border-b border-beige pb-3">
                       Bag Summary
                     </h2>

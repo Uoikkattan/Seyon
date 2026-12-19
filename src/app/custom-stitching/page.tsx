@@ -38,7 +38,7 @@ const stitchingSteps = [
 export default function CustomStitchingPage() {
   return (
     <div className="bg-ivory">
-      <section className="border-b border-beige bg-ivory-soft py-12 sm:py-16">
+      <section className="border-b border-beige bg-ivory-soft py-14 sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-wine">
             {siteConfig.businessIdentity}

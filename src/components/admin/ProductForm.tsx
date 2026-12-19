@@ -1,5 +1,6 @@
 import { saveProductAction } from "@/app/admin/actions";
 import { Field, fieldClass, primaryBtn } from "@/components/admin/ui";
+import { ProductDescriptionField } from "@/components/admin/ProductDescriptionField";
 
 export interface ProductFormValues {
   id?: string;
@@ -52,13 +53,17 @@ const STOCK_OPTIONS = [
 export function ProductForm({
   values,
   categories,
+  action = saveProductAction,
+  photoEvidence = [],
 }: {
   values: ProductFormValues;
   categories: { id: string; name: string }[];
+  action?: (formData: FormData) => void | Promise<void>;
+  photoEvidence?: string[];
 }) {
   const check = "h-4 w-4 accent-[#482B36]";
   return (
-    <form action={saveProductAction} className="space-y-6 border border-beige bg-white p-6">
+    <form id="product-form" action={action} className="space-y-6 border border-beige bg-white p-6">
       {values.id && <input type="hidden" name="id" value={values.id} />}
 
       <div className="grid gap-5 sm:grid-cols-2">
@@ -84,9 +89,7 @@ export function ProductForm({
       <Field label="Short description" htmlFor="shortDescription">
         <input id="shortDescription" name="shortDescription" maxLength={300} defaultValue={values.short_description} className={fieldClass} />
       </Field>
-      <Field label="Full description" htmlFor="description">
-        <textarea id="description" name="description" rows={5} maxLength={5000} defaultValue={values.description} className={fieldClass} />
-      </Field>
+      <ProductDescriptionField initialValue={values.description} photoEvidence={photoEvidence} />
 
       {values.compare_at_price_inr != null && <input type="hidden" name="hadCompareAt" value="1" />}
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

@@ -14,9 +14,10 @@ interface SeyonLogoProps {
 
 /**
  * Replaceable SEYON Brand Logo component.
- * Set NEXT_PUBLIC_LOGO_SRC in .env.local (e.g., /images/seyon-logo.png)
+ * Set NEXT_PUBLIC_LOGO_SRC in .env.local to override the built-in logo
  * or pass `logoSrc` to render the owner-supplied logo image.
- * Falls back to the bespoke SEYON editorial monogram & wordmark.
+ * Falls back to the supplied SEYON Tailored Elegance logo, then the bespoke
+ * editorial monogram & wordmark if no image is configured.
  */
 export function SeyonLogo({
   variant = "dark",
@@ -35,22 +36,19 @@ export function SeyonLogo({
       crest: "h-7 w-7",
       title: "text-xl tracking-[0.26em]",
       subtitle: "text-[9px] tracking-[0.34em]",
-      imgHeight: 32,
-      imgWidth: 120,
+      logoSize: 48,
     },
     md: {
       crest: "h-9 w-9",
       title: "text-2xl sm:text-[1.75rem] tracking-[0.28em]",
       subtitle: "text-[9px] sm:text-[10px] tracking-[0.36em]",
-      imgHeight: 42,
-      imgWidth: 156,
+      logoSize: 64,
     },
     lg: {
       crest: "h-11 w-11",
       title: "text-3xl sm:text-4xl tracking-[0.3em]",
       subtitle: "text-[10px] sm:text-[11px] tracking-[0.38em]",
-      imgHeight: 54,
-      imgWidth: 196,
+      logoSize: 88,
     },
   }[size];
 
@@ -59,9 +57,9 @@ export function SeyonLogo({
       <Image
         src={resolvedLogoSrc}
         alt={name}
-        width={sizeStyles.imgWidth}
-        height={sizeStyles.imgHeight}
-        className="h-auto w-auto object-contain"
+        width={sizeStyles.logoSize}
+        height={sizeStyles.logoSize}
+        className="h-auto w-auto max-w-[88px] rounded-full border border-beige/60 bg-ivory object-cover shadow-sm"
         priority
       />
     </span>

@@ -20,12 +20,12 @@ export async function getSiteSettings(): Promise<SiteSettings> {
       .select("key, value")
       .in("key", [STORE_KEY, STOREFRONT_KEY]);
     if (error || !data) {
-      console.error("[settings] Supabase read failed, using defaults");
+      console.warn("[settings] Supabase read failed; using defaults");
       return DEFAULT_SETTINGS;
     }
     return mergeSettings(data);
   } catch {
-    console.error("[settings] Supabase error, using defaults");
+    console.warn("[settings] Supabase error; using defaults");
     return DEFAULT_SETTINGS;
   }
 }

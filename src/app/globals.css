@@ -7,6 +7,8 @@
   --seyon-beige-muted: #D4C0A5;
   --seyon-wine: #482B36;
   --seyon-wine-deep: #371F28;
+  --seyon-gold: #A88C56;
+  --seyon-gold-soft: #CDBB93;
   --seyon-charcoal: #242020;
   --seyon-charcoal-muted: #5B5350;
   --seyon-white: #FFFFFF;
@@ -19,6 +21,8 @@
   --color-beige-muted: var(--seyon-beige-muted);
   --color-wine: var(--seyon-wine);
   --color-wine-deep: var(--seyon-wine-deep);
+  --color-gold: var(--seyon-gold);
+  --color-gold-soft: var(--seyon-gold-soft);
   --color-charcoal: var(--seyon-charcoal);
   --color-charcoal-muted: var(--seyon-charcoal-muted);
   --color-white: var(--seyon-white);
@@ -27,7 +31,7 @@
   --color-foreground: var(--seyon-charcoal);
 
   --font-serif: var(--font-cormorant), Georgia, "Times New Roman", serif;
-  --font-sans: var(--font-jakarta), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: var(--font-manrope), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 html {
@@ -41,8 +45,76 @@ body {
   color: var(--seyon-charcoal);
   font-family: var(--font-sans);
   font-feature-settings: "kern" 1, "liga" 1;
+  letter-spacing: -0.01em;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+main {
+  isolation: isolate;
+}
+
+/* Shared editorial language used across storefront, account, checkout and admin. */
+.editorial-label {
+  color: var(--seyon-gold);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .24em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.editorial-rule {
+  background: linear-gradient(90deg, var(--seyon-gold), transparent);
+  height: 1px;
+}
+
+.luxury-panel {
+  background: rgba(255, 255, 255, .72);
+  border: 1px solid rgba(212, 192, 165, .72);
+  box-shadow: 0 18px 55px -42px rgba(55, 31, 40, .5);
+}
+
+.editorial-hover {
+  transition: border-color .35s ease, box-shadow .35s ease, transform .35s ease;
+}
+
+.editorial-hover:hover {
+  border-color: rgba(168, 140, 86, .72);
+  box-shadow: 0 24px 60px -42px rgba(55, 31, 40, .62);
+  transform: translateY(-2px);
+}
+
+main input[type="text"],
+main input[type="email"],
+main input[type="tel"],
+main input[type="password"],
+main input[type="number"],
+main input[type="date"],
+main input[type="search"],
+main textarea,
+main select {
+  border-color: rgba(212, 192, 165, .85);
+  background-color: rgba(255, 255, 255, .76);
+  border-radius: 0;
+  transition: border-color .25s ease, background-color .25s ease, box-shadow .25s ease;
+}
+
+main input:focus,
+main textarea:focus,
+main select:focus {
+  background-color: #fff;
+  border-color: var(--seyon-wine);
+  box-shadow: 0 0 0 1px rgba(72, 43, 54, .14);
+}
+
+@media (max-width: 640px) {
+  .editorial-label { letter-spacing: .18em; }
+}
+
+/* Editorial display type stays airy; Manrope carries the readable interface. */
+.font-serif {
+  letter-spacing: -0.015em;
 }
 
 ::selection {

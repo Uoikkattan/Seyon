@@ -8,6 +8,7 @@ import { CATALOG_TAG } from "@/lib/catalog-source";
 import { isMissingSchema } from "@/lib/listing";
 import { SETTINGS_TAG } from "@/lib/settings-source";
 import { parseSettingsForm } from "@/lib/site-settings-schema";
+import { buildProductDescription } from "@/lib/product-description";
 
 /**
  * Every action re-verifies the admin role server-side (requireAdmin reads the
@@ -109,6 +110,26 @@ export async function saveProductAction(formData: FormData) {
   // Only sent when used, so saving still works before migration 12 is applied.
   const discount = compareRaw !== "" || str(formData, "hadCompareAt") === "1" ? { compare_at_price_inr: compareAt } : {};
 
+  const supabase = await createClient();
+  let description = str(formData, "description");
+  if (!description) {
+    const [{ data: category }, { data: images }] = await Promise.all([
+      supabase.from("categories").select("name").eq("id", categoryId).maybeSingle<{ name: string }>(),
+      id
+        ? supabase.from("product_images").select("alt_text").eq("product_id", id).order("sort_order")
+        : Promise.resolve({ data: [] as { alt_text: string }[], error: null }),
+    ]);
+    description = buildProductDescription({
+      name,
+      category: category?.name ?? "",
+      shortDescription: str(formData, "shortDescription"),
+      colors: colors.map((color) => color.name),
+      sizes: str(formData, "sizes").split(",").map((size) => size.trim()).filter(Boolean),
+      customizationInfo: str(formData, "customizationInfo"),
+      photoEvidence: (images ?? []).map((image) => image.alt_text).filter(Boolean),
+    });
+  }
+
   const row = {
     ...discount,
     name,
@@ -116,7 +137,7 @@ export async function saveProductAction(formData: FormData) {
     reference_code: referenceCode,
     category_id: categoryId,
     short_description: str(formData, "shortDescription"),
-    description: str(formData, "description"),
+    description,
     price_inr: price,
     price_note: str(formData, "priceNote") || "Price confirmed upon consultation",
     stock_status: stockStatus,
@@ -130,7 +151,6 @@ export async function saveProductAction(formData: FormData) {
     is_published: bool(formData, "isPublished"),
   };
 
-  const supabase = await createClient();
   if (id) {
     const { error } = await supabase.from("products").update(row).eq("id", id);
     if (error) go(back, "error", dbMessage(error));

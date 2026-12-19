@@ -21,17 +21,17 @@ export default async function CollectionsPage() {
   const { products, categories, source, unavailable } = await getCatalog();
   return (
     <div className="bg-ivory">
-      <section className="border-b border-beige bg-ivory-soft py-12 sm:py-16">
+      <section className="relative overflow-hidden border-b border-beige bg-ivory-soft py-14 sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <nav aria-label="Breadcrumb" className="mb-5 flex gap-2 text-xs text-charcoal-muted">
             <Link href="/" className="hover:text-wine">Home</Link>
             <span aria-hidden="true">/</span>
             <span aria-current="page" className="font-medium text-charcoal">Collections</span>
           </nav>
-          <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-wine">
+          <p className="editorial-label">
             SEYON Collections
           </p>
-          <h1 className="mt-3 font-serif text-4xl text-charcoal sm:text-5xl">
+          <h1 className="mt-3 max-w-3xl font-serif text-5xl leading-[.95] text-charcoal sm:text-7xl">
             Curated Silhouettes &amp; Stitching Craft
           </h1>
           <p className="mt-4 max-w-2xl text-sm leading-relaxed text-charcoal-muted sm:text-base">

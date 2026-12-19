@@ -17,7 +17,9 @@ export async function proxy(request: NextRequest) {
     pathname === "/checkout" ||
     pathname.startsWith("/checkout/") ||
     pathname === "/admin" ||
-    pathname.startsWith("/admin/");
+    pathname.startsWith("/admin/") ||
+    pathname === "/owner" ||
+    pathname.startsWith("/owner/");
 
   if (configured && needsLogin && !user) {
     const url = request.nextUrl.clone();
@@ -39,5 +41,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/account/:path*", "/checkout/:path*", "/admin/:path*", "/login", "/register", "/reset-password"],
+  matcher: ["/account/:path*", "/checkout/:path*", "/admin/:path*", "/owner/:path*", "/login", "/register", "/reset-password"],
 };

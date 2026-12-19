@@ -4,6 +4,15 @@ import { EditorialVisual } from "@/components/ui/EditorialVisual";
 import type { CatalogCategory, CatalogProduct } from "@/data/catalog";
 import { buildWhatsAppUrl, siteConfig } from "@/lib/site-config";
 import { getSiteSettings } from "@/lib/settings-source";
+import { getInstagramFeed } from "@/lib/instagram-feed";
+import { InstagramFeed } from "@/components/home/InstagramFeed";
+
+const collectionPhotography: Record<string, string> = {
+  "designer-blouses": "/images/products/seyon-pink-gold-embroidered-blouse.jpeg",
+  "embroidery-designs": "/images/products/seyon-turquoise-embroidered-saree.jpeg",
+  "traditional-wear": "/images/products/seyon-purple-dash-kurta.jpeg",
+  "custom-outfits": "/images/products/seyon-black-red-bow-dress.jpeg",
+};
 
 const whyChoosePillars = [
   {
@@ -59,13 +68,6 @@ const customerShowcaseSlots = [
   },
 ] as const;
 
-const instagramPreviewFrames = [
-  { id: "ig-1", label: "Designer Blouses", motif: "blouse" as const },
-  { id: "ig-2", label: "Embroidery Detail", motif: "embroidery" as const },
-  { id: "ig-3", label: "Traditional Silhouettes", motif: "traditional" as const },
-  { id: "ig-4", label: "Finished Outfits", motif: "customer" as const },
-] as const;
-
 export function BrandIntroductionSection() {
   return (
     <section
@@ -117,6 +119,21 @@ export function BrandIntroductionSection() {
   );
 }
 
+export function StyleStudioPromoSection() {
+  return (
+    <section aria-labelledby="style-studio-promo-heading" className="border-b border-beige bg-wine text-ivory">
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-16 sm:px-6 lg:grid-cols-[1fr_auto] lg:items-end lg:px-8 lg:py-20">
+        <div className="max-w-2xl space-y-4">
+          <p className="text-[10px] font-medium uppercase tracking-[0.28em] text-beige">A personal edit / SEYON Style Studio</p>
+          <h2 id="style-studio-promo-heading" className="font-serif text-4xl leading-tight sm:text-6xl">A style that speaks you.</h2>
+          <p className="max-w-lg text-sm leading-relaxed text-ivory/70 sm:text-base">Explore your preferences and discover a SEYON look that feels personal, then bring your direction to the Sewing Lab.</p>
+        </div>
+        <Link href="/style-studio" className="inline-flex w-fit items-center border border-beige/70 px-6 py-3 text-xs font-medium uppercase tracking-[0.2em] text-ivory transition-colors hover:bg-ivory hover:text-wine">Enter Style Studio →</Link>
+      </div>
+    </section>
+  );
+}
+
 export function FeaturedCollectionsSection({
   catalogCategories,
 }: {
@@ -157,9 +174,9 @@ export function FeaturedCollectionsSection({
               className="group flex flex-col border border-beige bg-white transition-all duration-300 hover:border-wine/45 hover:-translate-y-0.5"
             >
               <EditorialVisual
-                alt={`${category.name} collection placeholder`}
+                src={collectionPhotography[category.slug]}
+                alt={`${category.name} collection reference photograph`}
                 motif={category.motif}
-                label="Collection Preview"
                 aspectClass="aspect-[4/5]"
                 variant="beige"
               />
@@ -352,7 +369,7 @@ export function FeaturedProductGallerySection({
                   <p className="text-[10px] font-medium uppercase tracking-[0.22em] text-wine">
                     {featured[0].categoryName}
                   </p>
-                  <h3 className="mt-1 font-serif text-2xl text-charcoal group-hover:text-wine transition-colors">
+                  <h3 className="mt-1 font-sans text-xl font-semibold tracking-[-0.02em] text-charcoal group-hover:text-wine transition-colors sm:text-2xl">
                     {featured[0].name}
                   </h3>
                 </div>
@@ -385,7 +402,7 @@ export function FeaturedProductGallerySection({
                     <p className="text-[10px] font-medium uppercase tracking-[0.22em] text-wine">
                       {product.categoryName}
                     </p>
-                    <h3 className="font-serif text-2xl text-charcoal group-hover:text-wine transition-colors">
+                    <h3 className="font-sans text-xl font-semibold tracking-[-0.02em] text-charcoal group-hover:text-wine transition-colors sm:text-2xl">
                       {product.name}
                     </h3>
                     <p className="text-xs leading-relaxed text-charcoal-muted">
@@ -559,6 +576,7 @@ export function CustomStitchingPromoSection() {
 
 export async function CustomerAndInstagramGallerySection() {
   const settings = await getSiteSettings();
+  const instagram = await getInstagramFeed();
   return (
     <section
       aria-labelledby="community-gallery-heading"
@@ -629,27 +647,8 @@ export async function CustomerAndInstagramGallerySection() {
             </a>
           </div>
 
-          <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {instagramPreviewFrames.map((frame) => (
-              <a
-                key={frame.id}
-                href={settings.instagramUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group block border border-beige bg-ivory-soft p-2.5 transition-colors hover:border-wine/50"
-              >
-                <EditorialVisual
-                  alt={`${frame.label} on ${settings.instagramHandle}`}
-                  motif={frame.motif}
-                  label={settings.instagramHandle}
-                  aspectClass="aspect-square"
-                  variant="beige"
-                />
-                <p className="mt-2.5 text-center text-[11px] font-medium uppercase tracking-[0.18em] text-charcoal group-hover:text-wine">
-                  {frame.label}
-                </p>
-              </a>
-            ))}
+          <div className="mt-8">
+            <InstagramFeed initial={instagram} />
           </div>
         </div>
       </div>

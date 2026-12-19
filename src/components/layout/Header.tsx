@@ -10,7 +10,6 @@ import { useSettings } from "@/context/SettingsContext";
 import { logoUrl } from "@/lib/site-settings-schema";
 
 const leftNavLinks = navigationLinks.slice(0, 3);
-const rightNavLinks = navigationLinks.slice(3);
 
 export function Header() {
   const pathname = usePathname();
@@ -50,10 +49,10 @@ export function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-beige bg-ivory/95 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-gold/30 bg-ivory/95 backdrop-blur-md">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           {/* Desktop Editorial 3-Column Header */}
-          <div className="hidden lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-center lg:gap-4 xl:gap-8 lg:py-4">
+          <div className="hidden lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-center lg:gap-4 xl:gap-8 lg:py-5">
             {/* Left Navigation */}
             <nav aria-label="Primary left navigation" className="flex items-center gap-4 xl:gap-7">
               {leftNavLinks.map((item) => {
@@ -62,7 +61,7 @@ export function Header() {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`relative py-1 text-[11px] font-medium uppercase tracking-[0.2em] transition-colors duration-300 ${
+                    className={`relative whitespace-nowrap py-1 text-[10px] font-medium uppercase tracking-[0.22em] transition-colors duration-300 ${
                       active
                         ? "text-wine"
                         : "text-charcoal/80 hover:text-wine"
@@ -86,30 +85,6 @@ export function Header() {
 
             {/* Right Navigation & Boutique Actions */}
             <div className="flex items-center justify-end gap-3 xl:gap-7">
-              <nav aria-label="Primary right navigation" className="flex items-center gap-4 xl:gap-7">
-                {rightNavLinks.map((item) => {
-                  const active = isActive(item.href);
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      className={`relative py-1 text-[11px] font-medium uppercase tracking-[0.2em] transition-colors duration-300 ${
-                        active
-                          ? "text-wine"
-                          : "text-charcoal/80 hover:text-wine"
-                      }`}
-                    >
-                      {item.label}
-                      <span
-                        className={`absolute inset-x-0 -bottom-0.5 h-px bg-wine transition-transform duration-300 origin-left ${
-                          active ? "scale-x-100" : "scale-x-0"
-                        }`}
-                      />
-                    </Link>
-                  );
-                })}
-              </nav>
-
               <span className="hidden h-4 w-px xl:block bg-beige" aria-hidden="true" />
 
               <div className="flex items-center gap-3 xl:gap-4">
@@ -126,16 +101,9 @@ export function Header() {
 
                 <Link
                   href="/custom-stitching"
-                  className="inline-flex items-center border border-wine/35 bg-white/70 px-4 py-2 text-[10px] font-medium uppercase tracking-[0.2em] text-wine transition-all duration-300 hover:border-wine hover:bg-wine hover:text-ivory"
+                  className="inline-flex items-center border border-gold/70 bg-transparent px-4 py-2.5 text-[10px] font-medium uppercase tracking-[0.2em] text-wine transition-all duration-300 hover:border-wine hover:bg-wine hover:text-ivory"
                 >
-                  Book Stitching
-                </Link>
-
-                <Link
-                  href="/account"
-                  className="text-[10px] font-medium uppercase tracking-[0.2em] text-charcoal transition-colors hover:text-wine"
-                >
-                  Account
+                  Book Consultation
                 </Link>
 
                 <Link
@@ -305,7 +273,7 @@ export function Header() {
                     key={item.href}
                     href={item.href}
                     onClick={closeMobileMenu}
-                    className={`flex items-center justify-between py-4 font-serif text-2xl transition-colors ${
+                      className={`flex items-center justify-between whitespace-nowrap py-4 font-serif text-2xl transition-colors ${
                       active ? "text-wine font-medium" : "text-charcoal hover:text-wine"
                     }`}
                   >
