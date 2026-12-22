@@ -49,12 +49,14 @@ export function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-gold/30 bg-ivory/95 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-beige bg-ivory/95 backdrop-blur-md">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           {/* Desktop Editorial 3-Column Header */}
-          <div className="hidden lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-center lg:gap-4 xl:gap-8 lg:py-5">
-            {/* Left Navigation */}
-            <nav aria-label="Primary left navigation" className="flex items-center gap-4 xl:gap-7">
+          <div className="hidden lg:grid lg:grid-cols-[auto_1fr_auto] lg:items-center lg:gap-8 lg:py-4 xl:gap-12">
+            <div className="flex justify-start">
+              <SeyonLogo {...logo} variant="dark" size="md" />
+            </div>
+            <nav aria-label="Primary navigation" className="flex items-center justify-center gap-5 xl:gap-8">
               {leftNavLinks.map((item) => {
                 const active = isActive(item.href);
                 return (
@@ -78,12 +80,6 @@ export function Header() {
               })}
             </nav>
 
-            {/* Center Brand Monogram & Wordmark */}
-            <div className="flex justify-center">
-              <SeyonLogo {...logo} variant="dark" size="md" />
-            </div>
-
-            {/* Right Navigation & Boutique Actions */}
             <div className="flex items-center justify-end gap-3 xl:gap-7">
               <span className="hidden h-4 w-px xl:block bg-beige" aria-hidden="true" />
 

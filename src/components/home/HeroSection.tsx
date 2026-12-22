@@ -1,68 +1,45 @@
 import Link from "next/link";
 import Image from "next/image";
+import { EditorialHeroMedia } from "@/components/home/EditorialHeroMedia";
 
-const signatureCraftPillars = [
-  { title: "Designer Blouses", detail: "Bespoke saree & festive pairings", href: "/collections?category=designer-blouses" },
-  { title: "Intricate Embroidery", detail: "Delicate thread & heirloom detailing", href: "/collections?category=embroidery-designs" },
-  { title: "Traditional Outfits", detail: "Graceful silhouettes rooted in craft", href: "/collections?category=traditional-wear" },
-  { title: "Custom Dresses", detail: "Personalised made-to-measure tailoring", href: "/custom-stitching" },
+const occasionLinks = [
+  { number: "01", label: "New arrivals", detail: "Fresh from the Sewing Lab", href: "/collections", image: "/images/products/seyon-pink-gold-embroidered-blouse.jpeg" },
+  { number: "02", label: "Designer blouses", detail: "Made for your drape", href: "/collections?category=designer-blouses", image: "/images/products/seyon-turquoise-embroidered-saree.jpeg" },
+  { number: "03", label: "Traditional wear", detail: "Rooted in craft", href: "/collections?category=traditional-wear", image: "/images/products/seyon-purple-dash-kurta.jpeg" },
+  { number: "04", label: "Custom silhouettes", detail: "Made to measure", href: "/custom-stitching", image: "/images/products/seyon-black-red-bow-dress.jpeg" },
 ] as const;
 
 export function HeroSection() {
   return (
-    <section aria-labelledby="hero-heading" className="relative overflow-hidden border-b border-beige bg-ivory">
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-8 sm:px-6 sm:py-12 lg:grid-cols-[1.05fr_.95fr] lg:items-center lg:gap-16 lg:px-8 lg:py-16">
-        <div className="max-w-5xl space-y-8 animate-seyon-fade-up">
-          <div className="space-y-4">
-            <div className="flex items-center gap-3">
-              <span className="inline-block h-px w-10 bg-wine animate-seyon-thread" />
-              <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-wine">Personalised stitching services</p>
+    <>
+      <section aria-labelledby="hero-heading" className="border-b border-beige bg-ivory">
+        <div className="mx-auto grid max-w-[1440px] lg:grid-cols-[1.12fr_.88fr]">
+          <div className="relative min-h-[560px] overflow-hidden border-b border-beige lg:min-h-[720px] lg:border-b-0 lg:border-r">
+            <EditorialHeroMedia />
+            <div className="absolute inset-0 bg-gradient-to-t from-wine/70 via-wine/10 to-transparent" />
+            <div className="absolute bottom-7 left-6 right-6 flex items-end justify-between text-ivory sm:bottom-10 sm:left-10 sm:right-10">
+              <div><p className="mb-2 text-[10px] uppercase tracking-[0.28em] text-beige">The new SEYON edit</p><p className="font-serif text-2xl italic sm:text-3xl">Details that stay with you.</p></div>
+              <span className="hidden border-l border-beige/60 pl-4 text-[10px] uppercase tracking-[0.2em] sm:block">01 / 04</span>
             </div>
-            <h1 id="hero-heading" className="font-serif text-balance text-5xl font-normal leading-[.94] tracking-[-0.025em] text-charcoal sm:text-6xl lg:text-[5.4rem]">
-              Threads That Tell <span className="italic font-medium text-wine">Your Story.</span>
-            </h1>
           </div>
-
-          <p className="max-w-2xl text-base leading-relaxed text-charcoal-muted sm:text-lg">
-            Crafted for women who value quiet luxury and an unhurried fit. From saree-paired designer blouses and intricate embroidery work to custom-stitched dresses and traditional ensembles—every seam is shaped around you.
-          </p>
-
-          <div className="flex flex-col gap-3.5 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4 animate-seyon-fade-up-delay-1">
-            <Link href="/custom-stitching" className="inline-flex items-center justify-center gap-3 whitespace-nowrap bg-wine px-6 py-4 text-xs font-medium uppercase tracking-[0.2em] text-ivory transition-all duration-300 hover:-translate-y-0.5 hover:bg-wine-deep focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-wine">
-              <span>Book Consultation</span><span aria-hidden="true">→</span>
-            </Link>
-            <Link href="/collections" className="inline-flex items-center justify-center gap-3 whitespace-nowrap border border-charcoal/30 bg-ivory-soft px-6 py-4 text-xs font-medium uppercase tracking-[0.2em] text-charcoal transition-all duration-300 hover:border-wine hover:bg-white hover:text-wine focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-wine">
-              Explore Collections
-            </Link>
-          </div>
-
-          <div className="border-t border-beige pt-7 animate-seyon-fade-up-delay-2">
-            <p className="mb-4 text-[10px] font-medium uppercase tracking-[0.26em] text-charcoal-muted">Signature craft focus</p>
-            <div className="grid grid-cols-2 items-start gap-x-6 gap-y-4 sm:grid-cols-4">
-              {signatureCraftPillars.map((pillar) => (
-                <Link key={pillar.title} href={pillar.href} className="group block h-full space-y-1 transition-colors">
-                  <span className="block min-h-[2.75rem] font-serif text-base font-medium leading-snug text-charcoal transition-colors group-hover:text-wine sm:min-h-[2.5rem]">{pillar.title}</span>
-                  <span className="block text-xs leading-relaxed text-charcoal">{pillar.detail}</span>
-                </Link>
-              ))}
+          <div className="animate-seyon-fade-up flex flex-col justify-center px-6 py-16 sm:px-10 lg:px-14 lg:py-20 xl:px-20">
+            <p className="mb-5 text-[10px] font-medium uppercase tracking-[0.3em] text-wine">Sewing Lab · Personalised stitching</p>
+            <h1 id="hero-heading" className="max-w-xl font-serif text-5xl font-normal leading-[.95] tracking-[-0.035em] text-charcoal sm:text-6xl lg:text-[5.8rem]">Threads that tell <em className="text-wine">your story.</em></h1>
+            <p className="mt-7 max-w-lg text-base leading-relaxed text-charcoal-muted sm:text-lg">Designer blouses, intricate embroidery and made-to-measure silhouettes, thoughtfully shaped around you and the moments you are dressing for.</p>
+            <div className="mt-9 flex flex-wrap items-center gap-3">
+              <Link href="/collections" className="inline-flex items-center gap-4 bg-wine px-6 py-4 text-[10px] font-medium uppercase tracking-[0.22em] text-ivory transition-colors hover:bg-wine-deep">Shop the collection <span aria-hidden="true" className="text-base">→</span></Link>
+              <Link href="/custom-stitching" className="inline-flex items-center border-b border-wine pb-2 text-[10px] font-medium uppercase tracking-[0.22em] text-wine hover:text-wine-deep">Custom tailoring</Link>
             </div>
+            <div className="mt-14 grid grid-cols-3 border-t border-beige pt-5 text-[10px] uppercase tracking-[0.18em] text-charcoal-muted"><span>Handcrafted<br /><strong className="font-medium text-charcoal">designs</strong></span><span>Made to<br /><strong className="font-medium text-charcoal">measure</strong></span><span>Delivered<br /><strong className="font-medium text-charcoal">across India</strong></span></div>
           </div>
         </div>
-
-        <div className="relative hidden min-h-[520px] lg:block animate-seyon-fade-up-delay-1">
-          <div className="absolute right-0 top-0 h-[78%] w-[78%] overflow-hidden border border-gold/40 bg-beige/30 p-2">
-            <Image src="/images/products/seyon-pink-gold-embroidered-blouse.jpeg" alt="SEYON pink blouse with gold embroidery" fill priority sizes="(min-width: 1024px) 38vw" className="object-cover object-center" />
-          </div>
-          <div className="absolute bottom-0 left-0 w-[48%] border border-gold/50 bg-ivory p-2 shadow-[0_18px_45px_-30px_rgba(55,31,40,.6)]">
-            <div className="relative aspect-[4/5] overflow-hidden">
-              <Image src="/images/products/seyon-turquoise-embroidered-saree.jpeg" alt="SEYON turquoise saree detail" fill sizes="18vw" className="object-cover" />
-            </div>
-            <p className="px-2 py-3 text-[9px] uppercase tracking-[.2em] text-gold">The detail is the signature</p>
-          </div>
-          <span className="absolute right-4 top-1/2 h-px w-20 bg-gold" aria-hidden="true" />
-          <span className="absolute right-0 top-[49%] text-[9px] uppercase tracking-[.24em] text-gold">Sewing Lab / 01</span>
+      </section>
+      <section aria-labelledby="occasion-heading" className="border-b border-beige bg-ivory-soft py-16 sm:py-24">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mb-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-end"><div><p className="text-[10px] font-medium uppercase tracking-[0.28em] text-wine">Shop by occasion</p><h2 id="occasion-heading" className="mt-3 font-serif text-4xl leading-none text-charcoal sm:text-5xl">Find your <em className="text-wine">moment.</em></h2></div><p className="max-w-sm text-sm leading-relaxed text-charcoal-muted">From everyday elegance to your next celebration, begin with the feeling and find the piece.</p></div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-5">{occasionLinks.map((item, index) => <Link key={item.number} href={item.href} style={{ animationDelay: `${index * 120}ms` }} className="animate-seyon-fade-up group relative aspect-[3/4] overflow-hidden bg-beige"><Image src={item.image} alt={item.label} fill sizes="(min-width: 640px) 25vw, 50vw" className="object-cover transition-transform duration-700 group-hover:scale-105" /><div className="absolute inset-0 bg-gradient-to-t from-wine/80 via-wine/10 to-transparent" /><div className="absolute bottom-4 left-4 right-4 text-ivory sm:bottom-6 sm:left-6 sm:right-6"><span className="text-[10px] tracking-[0.18em] text-beige">{item.number}</span><h3 className="mt-2 font-serif text-xl leading-tight sm:text-2xl">{item.label}</h3><p className="mt-1 text-[10px] uppercase tracking-[0.14em] text-ivory/70">{item.detail}</p><span className="mt-4 block text-lg transition-transform group-hover:translate-x-1">→</span></div></Link>)}</div>
         </div>
-      </div>
-    </section>
+      </section>
+    </>
   );
 }

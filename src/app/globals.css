@@ -143,6 +143,11 @@ main select:focus {
   }
 }
 
+@keyframes seyonSoftReveal {
+  from { opacity: 0; transform: translateY(22px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 .animate-seyon-fade-up {
   animation: seyonFadeUp 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -158,6 +163,14 @@ main select:focus {
 .animate-seyon-thread {
   transform-origin: left center;
   animation: seyonThreadReveal 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
+}
+
+.animate-seyon-fade-up {
+  animation: seyonSoftReveal .9s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+.seyon-scroll-top {
+  animation: seyonSoftReveal .7s ease both;
 }
 
 /* Fine textile weave pattern for editorial placeholder surfaces */

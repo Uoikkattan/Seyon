@@ -148,13 +148,13 @@ export function FeaturedCollectionsSection({
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div className="space-y-3">
             <p className="text-[11px] font-medium uppercase tracking-[0.26em] text-wine">
-              02 &mdash; Featured Collections
+              Explore SEYON
             </p>
             <h2
               id="featured-collections-heading"
               className="font-serif text-3xl text-charcoal sm:text-4xl"
             >
-              Curated Sewing Lab Disciplines
+              Discover the collection
             </h2>
           </div>
 
@@ -166,12 +166,22 @@ export function FeaturedCollectionsSection({
           </Link>
         </div>
 
-        <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {catalogCategories.map((category) => (
+        <div className="mt-8 grid grid-cols-2 border-y border-beige sm:grid-cols-4">
+          {catalogCategories.map((category, index) => (
+            <Link key={`index-${category.id}`} href={`/collections?category=${category.slug}`} className="group border-r border-beige px-3 py-4 last:border-r-0 sm:px-5">
+              <span className="text-[10px] tracking-[0.2em] text-gold">0{index + 1}</span>
+              <span className="mt-2 block font-serif text-lg text-charcoal transition-colors group-hover:text-wine">{category.name}</span>
+            </Link>
+          ))}
+        </div>
+
+        <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {catalogCategories.map((category, index) => (
             <Link
               key={category.id}
               href={`/collections?category=${category.slug}`}
-              className="group flex flex-col border border-beige bg-white transition-all duration-300 hover:border-wine/45 hover:-translate-y-0.5"
+              style={{ animationDelay: `${index * 100}ms` }}
+              className="animate-seyon-fade-up group flex flex-col border border-beige bg-white transition-all duration-500 hover:-translate-y-1 hover:border-wine/45"
             >
               <EditorialVisual
                 src={collectionPhotography[category.slug]}
@@ -220,13 +230,13 @@ export function LatestDesignsSection({
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div className="space-y-3">
             <p className="text-[11px] font-medium uppercase tracking-[0.26em] text-wine">
-              03 &mdash; Latest Designs
+              New arrivals
             </p>
             <h2
               id="latest-designs-heading"
               className="font-serif text-3xl text-charcoal sm:text-4xl"
             >
-              {isSample ? "Recent Studio Silhouettes (Sample Preview)" : "Recent Studio Silhouettes"}
+              {isSample ? "Recent studio silhouettes" : "Fresh from the Sewing Lab"}
             </h2>
             {isSample && (
               <p className="max-w-2xl text-sm text-charcoal-muted">
@@ -246,8 +256,10 @@ export function LatestDesignsSection({
         </div>
 
         <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {latestProducts.map((product) => (
-            <ProductCard key={product.id} product={product} />
+          {latestProducts.map((product, index) => (
+            <div key={product.id} style={{ animationDelay: `${index * 100}ms` }} className="animate-seyon-fade-up">
+              <ProductCard product={product} />
+            </div>
           ))}
         </div>
       </div>

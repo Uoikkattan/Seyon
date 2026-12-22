@@ -10,6 +10,13 @@
 				"$next"
 			],
 			"group": "build"
+		},
+		{
+			"label": "Next.js development server",
+			"type": "shell",
+			"command": "npm run dev",
+			"isBackground": true,
+			"problemMatcher": []
 		}
 	]
 }
